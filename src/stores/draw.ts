@@ -10,8 +10,17 @@ import { useSettingsStore } from '@/stores/settings'
 export type DrawPhase = 'idle' | 'rolling' | 'revealing' | 'paused' | 'finished'
 export type PauseKind = 'winner' | 'prize'
 
+export const SPOTLIGHT_MS = 380
+export const FLIGHT_MS = 560
+
+/** 同一奖项内继续下一位前的冲刺滚动时长：保留悬念但比整轮首次滚动更紧凑 */
+export function burstDurationMs(rollingDurationMs: number): number {
+  return Math.round(Math.min(2200, Math.max(900, rollingDurationMs * 0.5)))
+}
+
 export interface RunHooks {
   onTick?: () => void
+  onSpotlight?: (winner: Participant, prize: Prize) => void
   onWinnerReveal?: (winner: Participant, prize: Prize) => void
 }
 
@@ -30,6 +39,10 @@ export const useDrawStore = defineStore('draw', () => {
   const currentPrize = ref<Prize | null>(null)
   const currentResult = ref<DrawResult | null>(null)
   const revealedCount = ref(0)
+  /** 正在圈内金色锁定、尚未落位成卡的名字 id（此时右侧卡片仍不显示名字） */
+  const spotlightId = ref<string | null>(null)
+  /** 触发光牌从圈内飞出的信号，seq 递增保证每次都能触发组件动画 */
+  const launchSignal = ref<{ id: string; index: number; seq: number } | null>(null)
   /** 本次连抽的全部结果（按奖项排名） */
   const runResults = ref<DrawResult[]>([])
   /** 当前奖项的真实候选池，圈内碰撞的所有名字均来自这里 */
@@ -45,6 +58,7 @@ export const useDrawStore = defineStore('draw', () => {
   const canContinue = computed(() => isDrawing.value && phase.value === 'paused' && pauseResolver !== null)
 
   let runToken = 0
+  let launchSeq = 0
   let pauseResolver: (() => void) | null = null
   let cancelSleep: (() => void) | null = null
 
@@ -69,7 +83,7 @@ export const useDrawStore = defineStore('draw', () => {
       const available = participantStore.items.filter((p) => !alreadyWon.has(p.id)).length
       const totalNeed = prizeStore.sorted.reduce((sum, p) => sum + p.count, 0)
       if (totalNeed > available) {
-        return `全部奖项共需 ${totalNeed} 人次，剩余可用仅 ${available} 人；请增加名单、减少人数，或关闭「每人最多中奖一次」`
+        return `可抽名额不足：剩余可用 ${available} 人，奖项共需 ${totalNeed} 人次`
       }
     }
     return null
@@ -149,21 +163,25 @@ export const useDrawStore = defineStore('draw', () => {
         const pool = poolForPrize()
         const result = drawOnePrize(pool, prize, settingsStore.settings)
         rollingPool.value = pool
+        spotlightId.value = null
+        launchSignal.value = null
 
-        // 圈内碰撞滚动期间以固定节奏触发 tick 音效回调
-        phase.value = 'rolling'
-        const rollMs = settingsStore.settings.rollingDurationMs
-        const tickStep = 120
-        let elapsed = 0
-        while (elapsed < rollMs) {
-          const step = Math.min(tickStep, rollMs - elapsed)
-          await sleep(step, token)
-          elapsed += step
-          hooks.onTick?.()
+        const rollFor = async (rollMs: number) => {
+          phase.value = 'rolling'
+          const tickStep = 120
+          let elapsed = 0
+          while (elapsed < rollMs) {
+            const step = Math.min(tickStep, rollMs - elapsed)
+            await sleep(step, token)
+            elapsed += step
+            hooks.onTick?.()
+          }
         }
 
-        phase.value = 'revealing'
+        // 首次滚动：全员高速碰撞
+        await rollFor(settingsStore.settings.rollingDurationMs)
         currentResult.value = result
+
         for (let i = 0; i < result.winners.length; i++) {
           if (i > 0) {
             if (settingsStore.settings.pauseBetweenWinners) {
@@ -175,11 +193,28 @@ export const useDrawStore = defineStore('draw', () => {
           if (token !== runToken) throw new RunCancelledError()
           const winner = result.winners[i]
           if (!winner) continue
+
+          // 后续每位（无论手动继续还是自动间隔）都先做一次冲刺滚动，不直接蹦名字
+          if (i > 0) await rollFor(burstDurationMs(settingsStore.settings.rollingDurationMs))
+
+          // 1. 先在圈内金色点亮唯一中奖者，营造锁定悬念
           phase.value = 'revealing'
           pauseKind.value = null
+          spotlightId.value = winner.id
+          hooks.onSpotlight?.(winner, prize)
+          await sleep(SPOTLIGHT_MS, token)
+
+          // 2. 光牌从圈中该名字实时位置飞出，同时圈内移除该名字
+          launchSeq += 1
+          launchSignal.value = { id: winner.id, index: i, seq: launchSeq }
+          await sleep(FLIGHT_MS, token)
+
+          // 3. 光牌抵达席位瞬间才弹出右侧中奖大卡
           revealedCount.value = i + 1
+          spotlightId.value = null
           hooks.onWinnerReveal?.(winner, prize)
         }
+        spotlightId.value = null
 
         // 每个奖项完整抽完立即写入历史，下一奖项 poolForPrize 会自动排除已中奖者
         historyStore.add(result, prize, settingsStore.settings.activityName)
@@ -214,6 +249,8 @@ export const useDrawStore = defineStore('draw', () => {
     currentPrize.value = null
     currentResult.value = null
     revealedCount.value = 0
+    spotlightId.value = null
+    launchSignal.value = null
     runResults.value = []
     rollingPool.value = []
     errorMessage.value = ''
@@ -231,6 +268,8 @@ export const useDrawStore = defineStore('draw', () => {
     currentResult,
     displayedWinners,
     revealedCount,
+    spotlightId,
+    launchSignal,
     runResults,
     rollingPool,
     errorMessage,

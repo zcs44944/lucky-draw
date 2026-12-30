@@ -12,7 +12,7 @@ export interface OrbBody {
   phase: number
 }
 
-export type OrbMode = 'fast' | 'cruise' | 'frozen'
+export type OrbMode = 'fast' | 'cruise' | 'slow' | 'frozen'
 
 const GOLDEN_ANGLE = 2.399963229728653
 
@@ -62,12 +62,14 @@ export class OrbField {
     return { hw: w / 2 + padX, hh: font / 2 + padY / 2 + 1 }
   }
 
-  setParticipants(list: readonly Participant[]): void {
-    this.count = list.length
+  setParticipants(list: readonly Participant[], excluded: ReadonlySet<string> = new Set()): void {
+    // 字号档位只跟初始候选池规模走，避免中途有人飞出后剩余名牌突然变大
+    this.count = Math.max(this.count, list.length)
+    const visible = excluded.size > 0 ? list.filter((p) => !excluded.has(p.id)) : list
     const existing = new Map(this.bodies.map((b) => [b.id, b]))
-    const n = Math.max(1, list.length)
+    const n = Math.max(1, visible.length)
     const next: OrbBody[] = []
-    list.forEach((p, i) => {
+    visible.forEach((p, i) => {
       const prev = existing.get(p.id)
       const { hw, hh } = this.measure(p.name)
       if (prev) {
@@ -96,6 +98,15 @@ export class OrbField {
     this.bodies = next
   }
 
+  /** 开始一轮新奖项前重置字号档位基准 */
+  resetSizeBase(): void {
+    this.count = 0
+  }
+
+  removeBody(id: string): void {
+    this.bodies = this.bodies.filter((b) => b.id !== id)
+  }
+
   getPosition(id: string): { x: number; y: number } | null {
     const b = this.bodies.find((item) => item.id === id)
     return b ? { x: b.x, y: b.y } : null
@@ -106,7 +117,8 @@ export class OrbField {
     const densityScale = Math.min(1, 80 / Math.max(80, this.count))
     const scale = Math.max(0.65, this.radius / 280) * (0.45 + 0.55 * densityScale)
     if (this.mode === 'fast') return 7.5 * scale
-    return (this.highlightId ? 1.5 : 2.4) * scale
+    if (this.mode === 'slow') return 1.1 * scale
+    return (this.highlightId ? 1.2 : 2.4) * scale
   }
 
   step(dtMs: number, now: number): void {

@@ -85,7 +85,8 @@ function onFullscreenChange() {
 function onKeydown(e: KeyboardEvent) {
   if (mode.value === 'wheel') return
   const target = e.target as HTMLElement | null
-  if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return
+  if (e.repeat || drawStore.isDrawing && drawStore.phase !== 'paused') return
+  if (target && ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON'].includes(target.tagName)) return
   if (e.code === 'Space' && (drawStore.phase === 'paused' || (drawStore.phase === 'idle' && !drawStore.isDrawing))) {
     e.preventDefault()
     onMainAction()
@@ -164,6 +165,8 @@ onBeforeUnmount(() => {
           :phase="drawStore.phase"
           :prize-index="currentIndex"
           :prize-total="prizeStore.sorted.length"
+          :spotlight-id="drawStore.spotlightId"
+          :launch-signal="drawStore.launchSignal"
         />
 
         <div class="host-dock">
@@ -180,7 +183,8 @@ onBeforeUnmount(() => {
             <div v-else key="rolling" class="rolling-pill">
               <i class="live-dot"></i>
               <span v-if="drawStore.phase === 'rolling'">正在圈内碰撞抽取「{{ drawStore.currentPrize?.name }}」…</span>
-              <span v-else>正在揭晓第 {{ drawStore.revealedCount }} 位幸运儿…</span>
+              <span v-else-if="drawStore.spotlightId">幸运之光已锁定，即将揭晓…</span>
+              <span v-else>幸运光牌飞出中…</span>
             </div>
           </Transition>
         </div>

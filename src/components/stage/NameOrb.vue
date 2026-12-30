@@ -7,6 +7,7 @@ import { useTheme } from '@/composables/useTheme'
 
 const props = defineProps<{
   participants: Participant[]
+  excludedIds?: string[]
   phase: DrawPhase
   highlightId?: string | null
 }>()
@@ -19,39 +20,44 @@ let lastTime = 0
 let observer: ResizeObserver | null = null
 let reducedQuery: MediaQueryList | null = null
 
+const excludedSet = computed(() => new Set(props.excludedIds ?? []))
+
 const palettes = {
   tech: {
-    bg1: 'rgba(14, 50, 110, 0.32)',
-    bg2: 'rgba(4, 12, 34, 0.72)',
-    pillBg: 'rgba(15, 42, 88, 0.88)',
-    pillBorder: 'rgba(56, 189, 248, 0.55)',
+    bg1: 'rgba(16, 62, 132, 0.34)',
+    bg2: 'rgba(4, 12, 34, 0.76)',
+    pillBg: 'rgba(15, 42, 88, 0.9)',
+    pillBorder: 'rgba(56, 189, 248, 0.6)',
     text: '#e0f2fe',
     ring: '#38bdf8',
     ring2: '#818cf8',
     winBg: '#fde047',
     winText: '#1e1b4b',
+    beam: 'rgba(250, 204, 21, 0.16)',
   },
   festive: {
-    bg1: 'rgba(220, 38, 38, 0.26)',
-    bg2: 'rgba(45, 8, 12, 0.75)',
-    pillBg: 'rgba(116, 20, 28, 0.9)',
-    pillBorder: 'rgba(251, 191, 36, 0.6)',
+    bg1: 'rgba(220, 38, 38, 0.28)',
+    bg2: 'rgba(45, 8, 12, 0.78)',
+    pillBg: 'rgba(116, 20, 28, 0.92)',
+    pillBorder: 'rgba(251, 191, 36, 0.65)',
     text: '#fef3c7',
     ring: '#fbbf24',
     ring2: '#f97316',
     winBg: '#fde047',
     winText: '#7f1d1d',
+    beam: 'rgba(253, 224, 71, 0.18)',
   },
   minimal: {
     bg1: 'rgba(219, 234, 254, 0.55)',
-    bg2: 'rgba(255, 255, 255, 0.88)',
-    pillBg: 'rgba(255, 255, 255, 0.96)',
-    pillBorder: 'rgba(59, 130, 246, 0.36)',
+    bg2: 'rgba(255, 255, 255, 0.92)',
+    pillBg: 'rgba(255, 255, 255, 0.97)',
+    pillBorder: 'rgba(59, 130, 246, 0.38)',
     text: '#0f172a',
     ring: '#3b82f6',
     ring2: '#0ea5e9',
-    winBg: '#1d4ed8',
+    winBg: '#2563eb',
     winText: '#ffffff',
+    beam: 'rgba(59, 130, 246, 0.14)',
   },
 }
 const palette = computed(() => palettes[theme.current.value])
@@ -82,7 +88,6 @@ function render(now: number) {
   const R = field.radius
   const pal = palette.value
 
-  // 能量球底面
   const grad = ctx.createRadialGradient(cx, cy, R * 0.05, cx, cy, R)
   grad.addColorStop(0, pal.bg1)
   grad.addColorStop(1, pal.bg2)
@@ -91,7 +96,19 @@ function render(now: number) {
   ctx.fillStyle = grad
   ctx.fill()
 
-  // 内圈科技刻度环 / 装饰光环
+  // 慢速环绕能量粒子（确定性相位，不用随机数）
+  ctx.save()
+  ctx.fillStyle = pal.ring
+  for (let i = 0; i < 28; i++) {
+    const ang = i * 2.39996 + now * (0.00008 + (i % 5) * 0.00002)
+    const dist = R * (0.18 + ((i * 37) % 70) / 100)
+    ctx.globalAlpha = 0.16 + ((i % 3) * 0.08)
+    ctx.beginPath()
+    ctx.arc(cx + Math.cos(ang) * dist, cy + Math.sin(ang) * dist, 1.4 + (i % 2), 0, Math.PI * 2)
+    ctx.fill()
+  }
+  ctx.restore()
+
   ctx.save()
   ctx.translate(cx, cy)
   ctx.rotate(now * (props.phase === 'rolling' ? 0.00045 : 0.00012))
@@ -111,7 +128,6 @@ function render(now: number) {
   ctx.stroke()
   ctx.restore()
 
-  // 滚动时的雷达扫光
   if (props.phase === 'rolling' && !field.reducedMotion) {
     ctx.save()
     ctx.translate(cx, cy)
@@ -128,7 +144,6 @@ function render(now: number) {
     ctx.restore()
   }
 
-  // 外边框发光
   ctx.save()
   ctx.shadowColor = pal.ring
   ctx.shadowBlur = props.phase === 'rolling' ? 26 : 14
@@ -139,12 +154,40 @@ function render(now: number) {
   ctx.stroke()
   ctx.restore()
 
-  // 先画普通名字，再画被点亮的奖名（置顶）
   const sorted = [...field.bodies].sort((a, b) => (a.id === field.highlightId ? 1 : b.id === field.highlightId ? -1 : 0))
   const fontPx = field.fontPx
   ctx.font = `700 ${fontPx}px "PingFang SC", "Microsoft YaHei", sans-serif`
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
+
+  const isLocking = Boolean(field.highlightId) && props.phase === 'revealing'
+  if (isLocking && field.highlightId) {
+    const target = field.bodies.find((b) => b.id === field.highlightId)
+    if (target) {
+      // 锁定光束与扩散光环
+      const beamGrad = ctx.createLinearGradient(cx, cy - R, target.x, target.y)
+      beamGrad.addColorStop(0, 'rgba(253, 224, 71, 0)')
+      beamGrad.addColorStop(1, pal.beam)
+      ctx.fillStyle = beamGrad
+      ctx.beginPath()
+      ctx.moveTo(cx - 10, cy)
+      ctx.lineTo(target.x - target.hw - 16, target.y)
+      ctx.lineTo(target.x + target.hw + 16, target.y)
+      ctx.lineTo(cx + 10, cy)
+      ctx.closePath()
+      ctx.fill()
+
+      const pulse = (now % 900) / 900
+      ctx.save()
+      ctx.strokeStyle = pal.winBg
+      ctx.globalAlpha = (1 - pulse) * 0.85
+      ctx.lineWidth = 2.5
+      ctx.beginPath()
+      ctx.arc(target.x, target.y, Math.max(target.hw, target.hh) + pulse * 38, 0, Math.PI * 2)
+      ctx.stroke()
+      ctx.restore()
+    }
+  }
 
   for (const b of sorted) {
     const isWin = b.id === field.highlightId
@@ -154,16 +197,16 @@ function render(now: number) {
     ctx.save()
     if (isWin) {
       ctx.shadowColor = pal.winBg
-      ctx.shadowBlur = 28
+      ctx.shadowBlur = 32
       ctx.fillStyle = pal.winBg
-      roundRect(ctx, b.x - w / 2, b.y - h / 2, w, h, h / 2)
+      roundRect(ctx, b.x - w / 2 - 2, b.y - h / 2 - 2, w + 4, h + 4, (h + 4) / 2)
       ctx.fill()
       ctx.strokeStyle = '#ffffff'
-      ctx.lineWidth = 2
+      ctx.lineWidth = 2.5
       ctx.stroke()
       ctx.fillStyle = pal.winText
     } else {
-      ctx.globalAlpha = props.phase === 'revealing' || props.phase === 'paused' ? 0.72 : 0.96
+      ctx.globalAlpha = props.phase === 'rolling' ? 0.96 : 0.66
       ctx.shadowColor = pal.ring
       ctx.shadowBlur = props.phase === 'rolling' ? 8 : 3
       ctx.fillStyle = pal.pillBg
@@ -182,25 +225,34 @@ function render(now: number) {
 function loop(now: number) {
   const dt = lastTime ? now - lastTime : 16.7
   lastTime = now
-  field.mode = props.phase === 'rolling' ? 'fast' : props.phase === 'revealing' ? 'cruise' : props.phase === 'paused' ? 'frozen' : 'cruise'
+  field.mode =
+    props.phase === 'rolling'
+      ? 'fast'
+      : props.phase === 'paused'
+        ? 'slow'
+        : props.phase === 'revealing'
+          ? 'cruise'
+          : 'slow'
   field.highlightId = props.highlightId ?? null
   field.step(dt, now)
   render(now)
   rafId = requestAnimationFrame(loop)
 }
 
-watch(
-  () => props.participants,
-  (list) => field.setParticipants(list),
-  { immediate: true, deep: false },
-)
+function syncParticipants(resetBase = false) {
+  if (resetBase) field.resetSizeBase()
+  field.setParticipants(props.participants, excludedSet.value)
+}
+
+watch(() => props.participants, () => syncParticipants(true))
+watch(excludedSet, () => syncParticipants(false))
 
 onMounted(() => {
   reducedQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
   field.reducedMotion = reducedQuery.matches
   reducedQuery.addEventListener('change', onMotionChange)
   resize()
-  field.setParticipants(props.participants)
+  syncParticipants(true)
   observer = new ResizeObserver(resize)
   if (canvasRef.value) observer.observe(canvasRef.value)
   rafId = requestAnimationFrame(loop)
@@ -217,10 +269,18 @@ onBeforeUnmount(() => {
 })
 
 defineExpose({
-  /** 返回指定姓名牌在视口中的实时中心坐标，供「从圈中飞出」动画取起点 */
   getViewportPosition(id: string): { x: number; y: number } | null {
     const local = field.getPosition(id)
     const canvas = canvasRef.value
+    if (!local || !canvas) return null
+    const rect = canvas.getBoundingClientRect()
+    return { x: rect.left + local.x, y: rect.top + local.y }
+  },
+  /** 原子读取该名牌在视口中的实时中心坐标并立即从圈内移除，保证飞出与消失完全同步 */
+  launchBody(id: string): { x: number; y: number } | null {
+    const local = field.getPosition(id)
+    const canvas = canvasRef.value
+    field.removeBody(id)
     if (!local || !canvas) return null
     const rect = canvas.getBoundingClientRect()
     return { x: rect.left + local.x, y: rect.top + local.y }
@@ -239,8 +299,8 @@ defineExpose({
   position: relative;
   width: 100%;
   aspect-ratio: 1;
-  max-height: min(64vh, 640px);
-  max-width: min(64vh, 640px);
+  max-height: min(62vh, 620px);
+  max-width: min(62vh, 620px);
   margin: 0 auto;
 }
 .orb-canvas { width: 100%; height: 100%; display: block; }

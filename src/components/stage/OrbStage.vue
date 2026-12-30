@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
-import type { CSSProperties } from 'vue'
 import NameOrb from '@/components/stage/NameOrb.vue'
 import WinnerReveal from '@/components/stage/WinnerReveal.vue'
-import type { DrawPhase } from '@/stores/draw'
+import { FLIGHT_MS, type DrawPhase } from '@/stores/draw'
 import type { DrawResult, Participant, Prize } from '@/types'
 
 const props = defineProps<{
@@ -14,52 +13,103 @@ const props = defineProps<{
   phase: DrawPhase
   prizeIndex: number
   prizeTotal: number
+  spotlightId?: string | null
+  launchSignal?: { id: string; index: number; seq: number } | null
 }>()
 
 const rootRef = ref<HTMLElement | null>(null)
 const orbRef = ref<InstanceType<typeof NameOrb> | null>(null)
-const flying = ref<Array<{ key: string; name: string; fromX: number; fromY: number; dx: number; dy: number }>>([])
+interface FlyingChip {
+  key: string
+  winnerId: string
+  name: string
+  left: number
+  top: number
+}
+const flying = ref<FlyingChip[]>([])
 const timers = new Set<number>()
 
-const latestWinner = computed(() => {
-  if (!props.result || props.revealed <= 0 || props.phase === 'rolling') return null
-  return props.result.winners[props.revealed - 1] ?? null
+/** 圈内排除集合：已落位成卡 + 正在飞行途中的名字，全部同步从圆圈里消失 */
+const excludedIds = computed(() => {
+  const set = new Set<string>()
+  props.result?.winners.slice(0, props.revealed).forEach((w) => set.add(w.id))
+  flying.value.forEach((f) => set.add(f.winnerId))
+  return [...set]
 })
-const highlightId = computed(() => latestWinner.value?.id ?? null)
+
+const remainingInOrb = computed(() => Math.max(0, props.pool.length - excludedIds.value.length))
+const lockingNext = computed(() => props.phase === 'revealing' && Boolean(props.spotlightId))
+
+const caption = computed(() => {
+  if (props.phase === 'rolling') {
+    return props.revealed > 0
+      ? `圈内 ${remainingInOrb.value} 位候选人冲刺碰撞，争夺下一席幸运`
+      : `全场 ${props.pool.length} 位候选人正在能量圈内碰撞抽取`
+  }
+  return `已揭晓 ${props.revealed} / ${props.result?.winners.length ?? props.prize?.count ?? 0} 位 · 圈内剩余 ${remainingInOrb.value} 人`
+})
 
 watch(
-  () => props.revealed,
-  async (nowCount, oldCount) => {
-    if (props.phase === 'rolling' || nowCount <= oldCount || !props.result) return
-    const added = props.result.winners.slice(oldCount, nowCount)
-    await nextTick()
+  () => props.launchSignal?.seq,
+  async () => {
+    const sig = props.launchSignal
     const root = rootRef.value
     const orb = orbRef.value
-    if (!root || !orb) return
+    if (!sig || !root || !orb) return
+
     const orbBox = root.querySelector('.orb-wrap')?.getBoundingClientRect()
-    for (const w of added) {
-      const start = orb.getViewportPosition(w.id) ??
-        (orbBox ? { x: orbBox.left + orbBox.width / 2, y: orbBox.top + orbBox.height / 2 } : null)
-      const card = Array.from(root.querySelectorAll<HTMLElement>('[data-winner-id]')).find(
-        (el) => el.dataset.winnerId === w.id,
-      )
-      if (!start || !card) continue
-      const box = card.getBoundingClientRect()
-      const key = `${w.id}-${Date.now()}-${oldCount}`
-      flying.value.push({
-        key,
-        name: w.name,
-        fromX: start.x,
-        fromY: start.y,
-        dx: box.left + box.width / 2 - start.x,
-        dy: box.top + box.height / 2 - start.y,
-      })
-      const timer = window.setTimeout(() => {
-        flying.value = flying.value.filter((f) => f.key !== key)
-        timers.delete(timer)
-      }, 720)
-      timers.add(timer)
+    // launchBody 原子返回实时坐标并立即把该名牌从圈内移除
+    const start =
+      orb.launchBody(sig.id) ??
+      (orbBox ? { x: orbBox.left + orbBox.width / 2, y: orbBox.top + orbBox.height / 2 } : null)
+    if (!start) return
+
+    await nextTick()
+    const slot = root.querySelector<HTMLElement>(`[data-slot-index="${sig.index}"]`)
+    const cardBox = slot?.getBoundingClientRect()
+    const end = cardBox
+      ? { x: cardBox.left + cardBox.width / 2, y: cardBox.top + cardBox.height / 2 }
+      : start
+
+    const winner = props.result?.winners.find((w) => w.id === sig.id)
+    const key = `${sig.id}-${sig.seq}`
+    const chip: FlyingChip = {
+      key,
+      winnerId: sig.id,
+      name: winner?.name ?? '',
+      left: start.x,
+      top: start.y,
     }
+    flying.value.push(chip)
+
+    await nextTick()
+    const el = root.querySelector<HTMLElement>(`[data-fly-key="${key}"]`)
+    const dx = end.x - start.x
+    const dy = end.y - start.y
+    // 向上拱起的弧线轨迹，落到席位中心时缩小淡出让位给大奖卡
+    const arcLift = Math.min(180, Math.max(60, Math.abs(dx) * 0.22))
+    const anim = el?.animate(
+      [
+        { transform: 'translate(-50%, -50%) scale(1)', opacity: 1 },
+        {
+          transform: `translate(calc(-50% + ${dx * 0.45}px), calc(-50% + ${dy * 0.45 - arcLift}px)) scale(1.38)`,
+          opacity: 1,
+          offset: 0.52,
+        },
+        { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(1.12)`, opacity: 0.9 },
+      ],
+      { duration: FLIGHT_MS, easing: 'cubic-bezier(0.22, 0.85, 0.26, 1)', fill: 'forwards' },
+    )
+
+    const cleanup = () => {
+      flying.value = flying.value.filter((f) => f.key !== key)
+    }
+    if (anim) anim.onfinish = cleanup
+    const timer = window.setTimeout(() => {
+      cleanup()
+      timers.delete(timer)
+    }, FLIGHT_MS + 80)
+    timers.add(timer)
   },
 )
 
@@ -67,15 +117,6 @@ onBeforeUnmount(() => {
   timers.forEach((t) => window.clearTimeout(t))
   timers.clear()
 })
-
-function flyStyle(f: { fromX: number; fromY: number; dx: number; dy: number }): CSSProperties {
-  return {
-    left: `${f.fromX}px`,
-    top: `${f.fromY}px`,
-    '--dx': `${f.dx}px`,
-    '--dy': `${f.dy}px`,
-  } as CSSProperties
-}
 </script>
 
 <template>
@@ -91,20 +132,26 @@ function flyStyle(f: { fromX: number; fromY: number; dx: number; dy: number }): 
 
     <div class="stage-grid">
       <div class="orb-panel">
-        <NameOrb ref="orbRef" :participants="pool" :phase="phase" :highlight-id="highlightId" />
-        <p class="orb-caption">
-          {{ phase === 'rolling' ? `全场 ${pool.length} 位候选人正在能量圈内碰撞抽取` : `已抽中 ${revealed} 人 · 圈内高亮即刚抽中的名字` }}
-        </p>
+        <NameOrb
+          ref="orbRef"
+          :participants="pool"
+          :excluded-ids="excludedIds"
+          :phase="phase"
+          :highlight-id="spotlightId ?? null"
+        />
+        <p class="orb-caption">{{ caption }}</p>
       </div>
 
       <div class="result-panel">
         <Transition name="fade" mode="out-in">
           <WinnerReveal
-            v-if="phase !== 'rolling' && result"
+            v-if="result && (revealed > 0 || phase !== 'rolling')"
             key="reveal"
             :prize="prize"
             :result="result"
             :revealed="revealed"
+            :locking-next="lockingNext"
+            :rolling="phase === 'rolling'"
           />
           <div v-else key="preview" class="prize-preview">
             <div class="gift-halo">
@@ -112,10 +159,13 @@ function flyStyle(f: { fromX: number; fromY: number; dx: number; dy: number }): 
               <span class="orbit o2"></span>
               <span class="gift-icon">🎁</span>
             </div>
-            <div class="preview-label">正在抽取</div>
+            <div class="preview-label">{{ phase === 'rolling' ? '正在抽取' : '幸运锁定中' }}</div>
             <h3 class="preview-name">{{ prize?.name }}</h3>
             <p class="preview-desc">{{ prize?.description || `幸运名额 ${prize?.count ?? 0} 位` }}</p>
-            <div class="status-pill"><i></i> 幸运能量碰撞中，即将定格…</div>
+            <div class="status-pill">
+              <i></i>
+              {{ phase === 'rolling' ? '幸运能量碰撞中…' : `正在点亮第 ${revealed + 1} 席幸运…` }}
+            </div>
           </div>
         </Transition>
       </div>
@@ -125,8 +175,9 @@ function flyStyle(f: { fromX: number; fromY: number; dx: number; dy: number }): 
       <div
         v-for="f in flying"
         :key="f.key"
+        :data-fly-key="f.key"
         class="fly-chip"
-        :style="flyStyle(f)"
+        :style="{ left: `${f.left}px`, top: `${f.top}px` }"
         aria-hidden="true"
       >
         {{ f.name }}
@@ -149,7 +200,7 @@ function flyStyle(f: { fromX: number; fromY: number; dx: number; dy: number }): 
   justify-content: center;
   gap: 18px;
   flex-wrap: wrap;
-  padding: 10px 22px;
+  padding: 10px 24px;
   border-radius: 18px;
   border: 1px solid var(--lane-border);
   background: color-mix(in oklch, var(--color-surface), transparent 45%);
@@ -189,7 +240,7 @@ function flyStyle(f: { fromX: number; fromY: number; dx: number; dy: number }): 
   gap: 36px;
 }
 .orb-panel { display: flex; flex-direction: column; align-items: center; gap: 10px; min-width: 0; }
-.orb-caption { font-size: 0.82rem; color: var(--color-text-muted); letter-spacing: 0.08em; text-align: center; }
+.orb-caption { font-size: 0.84rem; color: var(--color-text-muted); letter-spacing: 0.08em; text-align: center; }
 .result-panel {
   min-height: 420px;
   display: flex;
@@ -212,7 +263,7 @@ function flyStyle(f: { fromX: number; fromY: number; dx: number; dy: number }): 
   box-shadow: var(--glow);
 }
 .gift-halo { position: relative; width: 180px; height: 180px; display: grid; place-items: center; }
-.gift-icon { font-size: 5.2rem; filter: drop-shadow(0 0 26px var(--color-accent)); animation: float-box 3s ease-in-out infinite; }
+.gift-icon { font-size: 5.2rem; font-family: 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', sans-serif; filter: drop-shadow(0 0 26px var(--color-accent)); animation: float-box 3s ease-in-out infinite; }
 .orbit { position: absolute; inset: 0; border-radius: 50%; border: 1px solid color-mix(in oklch, var(--color-accent), transparent 45%); }
 .orbit.o1 { transform: rotateX(65deg) rotateZ(15deg); animation: spin-ring 6s linear infinite; }
 .orbit.o2 { inset: 14px; border-style: dashed; animation: spin-ring 9s linear reverse infinite; }
@@ -236,26 +287,20 @@ function flyStyle(f: { fromX: number; fromY: number; dx: number; dy: number }): 
 .fly-chip {
   position: fixed;
   z-index: 300;
-  transform: translate(-50%, -50%) scale(1);
-  padding: 8px 18px;
+  padding: 10px 24px;
   border-radius: 999px;
   border: 2px solid #ffffff;
-  background: var(--color-accent);
-  color: var(--color-bg);
+  background: linear-gradient(135deg, #fde047, #f59e0b);
+  color: #1e1b4b;
   font-weight: 900;
-  font-size: 1.15rem;
+  font-size: 1.3rem;
+  letter-spacing: 0.08em;
   white-space: nowrap;
   pointer-events: none;
-  box-shadow: 0 0 32px var(--color-accent);
-  animation: fly-to-slot 660ms cubic-bezier(0.18, 0.85, 0.24, 1) forwards;
+  box-shadow: 0 0 40px #fde047, 0 0 80px rgb(250 204 21 / 45%);
 }
-.fade-enter-active, .fade-leave-active { transition: opacity 240ms ease; }
+.fade-enter-active, .fade-leave-active { transition: opacity 200ms ease; }
 .fade-enter-from, .fade-leave-to { opacity: 0; }
-@keyframes fly-to-slot {
-  0% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-  70% { opacity: 1; }
-  100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.7); }
-}
 @keyframes float-box { 0%, 100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-10px) rotate(4deg); } }
 @keyframes spin-ring { to { transform: rotate(360deg); } }
 @media (max-width: 980px) {
