@@ -63,19 +63,20 @@ describe('drawOnePrize', () => {
   })
 
   it('13. enableAdmin=false：fixedMap / excludeMap 完全不生效', () => {
-    const result = drawOnePrize(
-      pool,
-      prize,
-      settings({
-        enableAdmin: false,
-        fixedMap: { 'prize-1': ['p1', 'p2'] },
-        excludeMap: { global: ['p3', 'p4', 'p5'] },
-      }),
-    )
-    expect(result.winners).toHaveLength(2)
-    expect(result.winners.every((w) => !w.isFixed)).toBe(true)
-    // 仅排除表失效时 p3/p4/p5 都可能入选
-    expect(result.winners.some((w) => ['p3', 'p4', 'p5'].includes(w.id))).toBe(true)
+    const cfg = settings({
+      enableAdmin: false,
+      fixedMap: { 'prize-1': ['p1', 'p2'] },
+      excludeMap: { global: ['p3', 'p4', 'p5'] },
+    })
+    // 多次抽样排除偶发抖动：关闭开关后排除表完全失效，p3/p4/p5 必然会被抽到
+    let excludedEverWon = false
+    for (let i = 0; i < 50; i++) {
+      const result = drawOnePrize(pool, prize, cfg)
+      expect(result.winners).toHaveLength(2)
+      expect(result.winners.every((w) => !w.isFixed)).toBe(true)
+      if (result.winners.some((w) => ['p3', 'p4', 'p5'].includes(w.id))) excludedEverWon = true
+    }
+    expect(excludedEverWon).toBe(true)
   })
 
   it('14. weightedMode=false：忽略 weight', () => {
