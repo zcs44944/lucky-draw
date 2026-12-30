@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import StageBackdrop from '@/components/stage/StageBackdrop.vue'
 import OrbStage from '@/components/stage/OrbStage.vue'
 import FinalBoard from '@/components/stage/FinalBoard.vue'
+import LuckyWheel from '@/components/stage/LuckyWheel.vue'
 import { useDrawStore } from '@/stores/draw'
 import { usePrizeStore } from '@/stores/prize'
 import { useParticipantStore } from '@/stores/participant'
@@ -19,6 +20,12 @@ const settingsStore = useSettingsStore()
 const toast = useToast()
 const audio = useAudio()
 const errorText = ref('')
+const mode = ref<'roster' | 'wheel'>(new URLSearchParams(window.location.search).get('mode') === 'wheel' ? 'wheel' : 'roster')
+
+function setMode(next: 'roster' | 'wheel') {
+  if (drawStore.isDrawing) return
+  mode.value = next
+}
 
 const active = computed(() =>
   ['rolling', 'revealing', 'paused'].includes(drawStore.phase),
@@ -71,11 +78,19 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
     <div class="stage-content">
       <header class="stage-top">
         <span class="brand-name">{{ settingsStore.settings.activityName || 'LuckyDraw' }}</span>
+        <div class="mode-switch">
+          <button :class="{ active: mode === 'roster' }" :disabled="drawStore.isDrawing" @click="setMode('roster')">名单抽奖</button>
+          <button :class="{ active: mode === 'wheel' }" :disabled="drawStore.isDrawing" @click="setMode('wheel')">幸运大转盘</button>
+        </div>
         <button class="settings-entry" title="设置" @click="router.push('/settings')">⚙️ 设置</button>
       </header>
 
+      <main v-if="mode === 'wheel'" class="playing">
+        <LuckyWheel />
+      </main>
+
       <!-- 待机：只留一个开始按钮 -->
-      <main v-if="drawStore.phase === 'idle'" class="idle">
+      <main v-else-if="drawStore.phase === 'idle'" class="idle">
         <div class="eyebrow">LUCKY DRAW · GRAND STAGE</div>
         <h1 class="stage-title">{{ settingsStore.settings.activityName || '年会抽奖' }}</h1>
         <p class="stage-sub">
@@ -127,7 +142,30 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   flex-direction: column;
   padding: 22px 32px 32px;
 }
-.stage-top { display: flex; align-items: center; justify-content: space-between; }
+.stage-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.mode-switch {
+  display: inline-flex;
+  padding: 4px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+  background: color-mix(in oklch, var(--color-surface), transparent 25%);
+  backdrop-filter: blur(10px);
+}
+.mode-switch button {
+  border: 0;
+  background: transparent;
+  color: var(--color-text-muted);
+  padding: 7px 20px;
+  border-radius: 999px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  transition: background var(--anim-duration-fast), color var(--anim-duration-fast);
+}
+.mode-switch button.active {
+  background: color-mix(in oklch, var(--color-accent), transparent 78%);
+  color: var(--color-accent);
+}
+.mode-switch button:disabled { opacity: 0.45; cursor: not-allowed; }
 .brand-name { font-size: 0.9rem; letter-spacing: 0.12em; color: var(--color-text-muted); }
 .settings-entry {
   padding: 8px 16px;

@@ -6,6 +6,7 @@ import RulesPanel from '@/components/settings/RulesPanel.vue'
 import AppearancePanel from '@/components/settings/AppearancePanel.vue'
 import AudioPanel from '@/components/settings/AudioPanel.vue'
 import DataPanel from '@/components/settings/DataPanel.vue'
+import WheelPanel from '@/components/settings/WheelPanel.vue'
 
 const router = useRouter()
 </script>
@@ -24,6 +25,7 @@ const router = useRouter()
       <RosterPanel />
       <PrizePanel />
       <RulesPanel />
+      <WheelPanel />
       <AppearancePanel />
       <AudioPanel />
       <DataPanel />
