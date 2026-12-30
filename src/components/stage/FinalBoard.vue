@@ -4,8 +4,12 @@ import { exportWinnersCsv, exportWinnersXlsx } from '@/utils/io'
 import { usePrizeStore } from '@/stores/prize'
 import { useDrawStore } from '@/stores/draw'
 import { useToast } from '@/composables/useToast'
+import { useTheme } from '@/composables/useTheme'
+import { useSettingsStore } from '@/stores/settings'
 
 const emit = defineEmits<{ restart: [] }>()
+const theme = useTheme()
+const settingsStore = useSettingsStore()
 const prizeStore = usePrizeStore()
 const drawStore = useDrawStore()
 const toast = useToast()
@@ -32,9 +36,12 @@ function exportCsv() {
 <template>
   <div class="final-board">
     <div class="final-head">
-      <div>
-        <div class="eyebrow">FINAL RESULTS · 按奖项排名</div>
-        <h2>🎉 中奖名单</h2>
+      <div class="final-brand">
+        <img v-if="theme.logoUrl.value" :src="theme.logoUrl.value" class="final-logo" alt="活动 Logo" />
+        <div>
+          <div class="eyebrow">{{ settingsStore.settings.activityName || 'LUCKY DRAW' }} · 按奖项排名</div>
+          <h2>🎉 中奖名单</h2>
+        </div>
       </div>
       <div class="row">
         <button class="btn btn-primary" @click="exportXlsx">📊 导出 Excel</button>
@@ -80,7 +87,9 @@ function exportCsv() {
   backdrop-filter: blur(14px);
 }
 .final-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-.eyebrow { font-family: var(--font-number); font-size: 0.72rem; letter-spacing: 0.2em; color: var(--color-accent); }
+.final-brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.final-logo { height: 48px; max-width: 120px; object-fit: contain; }
+.eyebrow { font-family: var(--font-number); font-size: 0.72rem; letter-spacing: 0.16em; color: var(--color-accent); max-width: 520px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .final-head h2 { font-size: clamp(1.6rem, 3vw, 2.4rem); font-weight: 900; }
 .rank-list { overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding-right: 4px; }
 .rank-block {

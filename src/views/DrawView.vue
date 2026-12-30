@@ -12,6 +12,7 @@ import { useParticipantStore } from '@/stores/participant'
 import { useSettingsStore } from '@/stores/settings'
 import { useToast } from '@/composables/useToast'
 import { useAudio } from '@/composables/useAudio'
+import { useTheme } from '@/composables/useTheme'
 
 const router = useRouter()
 const drawStore = useDrawStore()
@@ -20,6 +21,7 @@ const participantStore = useParticipantStore()
 const settingsStore = useSettingsStore()
 const toast = useToast()
 const audio = useAudio()
+const theme = useTheme()
 
 const mode = ref<'roster' | 'wheel'>(new URLSearchParams(window.location.search).get('mode') === 'wheel' ? 'wheel' : 'roster')
 const isFullscreen = ref(false)
@@ -31,18 +33,15 @@ const precheck = computed(() => drawStore.precheck())
 
 const continueHint = computed(() => {
   if (drawStore.pauseKind === 'winner' && drawStore.currentPrize) {
-    return `「${drawStore.currentPrize.name}」已出 ${drawStore.revealedCount} / ${drawStore.currentPrize.count} 位 · 点击继续弹出下一位`
+    return '幸运继续 · 即将揭晓下一位'
   }
-  if (isLastPrize.value) return '全部奖项已抽完 · 点击查看完整中奖总榜'
-  return `本奖项已全部抽出 · 下一项：${nextPrizeName.value}`
+  if (isLastPrize.value) return '全部奖项已抽完 · 查看完整中奖名单'
+  return `下一项：${nextPrizeName.value}`
 })
 
 async function start() {
   if (drawStore.isDrawing) return
-  if (precheck.value) {
-    toast.error(precheck.value)
-    return
-  }
+  if (precheck.value) return
   void audio.startCustom()
   try {
     await drawStore.runAll({
@@ -119,8 +118,11 @@ onBeforeUnmount(() => {
     <div class="stage-content">
       <header class="stage-top">
         <div class="brand-block">
-          <strong class="brand-title">{{ settingsStore.settings.activityName || 'LuckyDraw' }}</strong>
-          <span class="brand-sub">LUCKY DRAW · ANNUAL GALA</span>
+          <img v-if="theme.logoUrl.value" :src="theme.logoUrl.value" class="brand-logo" alt="活动 Logo" />
+          <div class="brand-text">
+            <strong class="brand-title" :title="settingsStore.settings.activityName">{{ settingsStore.settings.activityName || 'LuckyDraw' }}</strong>
+            <span class="brand-sub">LUCKY DRAW · ANNUAL GALA</span>
+          </div>
         </div>
 
         <div class="mode-switch" role="tablist" aria-label="抽奖模式切换">
@@ -213,9 +215,29 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 16px;
 }
-.brand-block { display: flex; flex-direction: column; gap: 2px; }
-.brand-title { font-size: 1.05rem; font-weight: 800; letter-spacing: 0.06em; }
-.brand-sub { font-family: var(--font-number); font-size: 0.62rem; letter-spacing: 0.22em; color: var(--color-text-muted); }
+.brand-block { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.brand-logo {
+  height: 42px;
+  max-width: 58px;
+  object-fit: contain;
+  padding: 4px 6px;
+  border-radius: 11px;
+  background: color-mix(in oklch, var(--color-surface), transparent 45%);
+  border: 1px solid var(--color-border);
+  backdrop-filter: blur(10px);
+  flex-shrink: 0;
+}
+.brand-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.brand-title {
+  font-size: 0.98rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  max-width: min(30vw, 380px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.brand-sub { font-family: var(--font-number); font-size: 0.62rem; letter-spacing: 0.2em; color: var(--color-text-muted); }
 .top-actions { justify-self: end; display: flex; align-items: center; gap: 10px; }
 .pill-btn {
   padding: 8px 16px;

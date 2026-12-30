@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { onMounted } from 'vue'
 import { useSettingsStore } from '@/stores/settings'
 import { useToast } from '@/composables/useToast'
 import { THEMES, useTheme } from '@/composables/useTheme'
@@ -7,14 +7,9 @@ import { THEMES, useTheme } from '@/composables/useTheme'
 const settingsStore = useSettingsStore()
 const theme = useTheme()
 const toast = useToast()
-const logoUrl = ref<string | null>(null)
 
-onMounted(async () => {
+onMounted(() => {
   theme.applyTheme()
-  logoUrl.value = await theme.getLogoUrl()
-})
-onBeforeUnmount(() => {
-  if (logoUrl.value) URL.revokeObjectURL(logoUrl.value)
 })
 
 async function onLogo(e: Event) {
@@ -24,12 +19,15 @@ async function onLogo(e: Event) {
   if (!file) return
   try {
     await theme.saveLogo(file)
-    if (logoUrl.value) URL.revokeObjectURL(logoUrl.value)
-    logoUrl.value = await theme.getLogoUrl()
-    toast.push('Logo 已保存')
+    toast.push('Logo 已保存，大屏左上角与主舞台已同步显示')
   } catch (error) {
     toast.error(error instanceof Error ? error.message : '上传失败')
   }
+}
+
+async function clearLogo() {
+  await theme.removeLogo()
+  toast.push('已移除活动 Logo')
 }
 </script>
 
@@ -42,7 +40,7 @@ async function onLogo(e: Event) {
       </div>
     </div>
 
-    <div class="field"><span>活动名称（显示在大屏标题）</span></div>
+    <div class="field"><span>活动名称（显示在大屏左上角品牌位与中奖总榜）</span></div>
     <input
       class="input"
       style="max-width: 360px; margin-top: 6px"
@@ -70,20 +68,37 @@ async function onLogo(e: Event) {
       </button>
     </div>
 
-    <div class="row" style="margin-top: 16px">
-      <label class="field">
-        <span>活动 Logo（选填，超过 2MB 自动压缩）</span>
-        <div class="row" style="margin-top: 6px">
-          <img v-if="logoUrl" :src="logoUrl" alt="Logo" style="width: 40px; height: 40px; border-radius: 8px; object-fit: cover" />
-          <label class="btn">上传图片 <input type="file" accept="image/*" hidden @change="onLogo" /></label>
+    <div class="logo-row">
+      <div class="field">
+        <span>活动 Logo（选填，上传后自动显示在大屏左上角、待机标题区与中奖总榜；超过 2MB 自动压缩）</span>
+        <div class="row" style="margin-top: 8px">
+          <div class="logo-preview">
+            <img v-if="theme.logoUrl.value" :src="theme.logoUrl.value" alt="Logo" />
+            <span v-else class="logo-placeholder">无 Logo</span>
+          </div>
+          <label class="btn">上传 / 更换 Logo <input type="file" accept="image/*" hidden @change="onLogo" /></label>
+          <button v-if="theme.logoUrl.value" type="button" class="btn" @click="clearLogo">移除 Logo</button>
         </div>
-      </label>
+      </div>
     </div>
   </section>
 </template>
 
 <style scoped>
 .field { font-size: 0.82rem; color: var(--color-text-muted); }
+.logo-row { margin-top: 18px; }
+.logo-preview {
+  width: 56px;
+  height: 48px;
+  border-radius: 10px;
+  border: 1px solid var(--color-border);
+  background: var(--color-bg);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.logo-preview img { max-width: 92%; max-height: 88%; object-fit: contain; }
+.logo-placeholder { font-size: 0.72rem; color: var(--color-text-muted); }
 .theme-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-top: 16px; }
 .theme-card {
   display: flex;
