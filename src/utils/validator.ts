@@ -58,6 +58,35 @@ export const settingsSchema = z.object({
   pauseBetweenWinners: z.boolean().default(true),
 })
 
+export const wheelGiftSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  emoji: z.string().min(1),
+  total: z.number().int().positive(),
+  remaining: z.number().int().nonnegative(),
+})
+
+export const wheelSettingsSchema = z.object({
+  spinDurationMs: z.number().min(1500).max(12000),
+  showThanks: z.boolean(),
+  recordPlayer: z.boolean(),
+})
+
+export const wheelRecordSchema = z.object({
+  id: z.string().min(1),
+  giftId: z.string().nullable(),
+  giftName: z.string(),
+  emoji: z.string(),
+  playerName: z.string().optional(),
+  timestamp: z.number(),
+})
+
+export const DEFAULT_WHEEL_SETTINGS = {
+  spinDurationMs: 4500,
+  showThanks: true,
+  recordPlayer: false,
+}
+
 export const exportConfigSchema = z.object({
   participants: z.array(participantSchema),
   prizes: z.array(prizeSchema),

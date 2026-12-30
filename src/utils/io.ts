@@ -7,6 +7,7 @@ import { useParticipantStore } from '@/stores/participant'
 import { usePrizeStore } from '@/stores/prize'
 import { useSettingsStore } from '@/stores/settings'
 import { useDrawHistoryStore } from '@/stores/drawHistory'
+import { useWheelStore } from '@/stores/wheel'
 import type { ExportConfig } from '@/types'
 
 function winnerRows(): Array<Array<string | number>> {
@@ -53,6 +54,41 @@ export function exportWinnersXlsx(): void {
 /** 导出 CSV（带 BOM，兼容 Excel） */
 export function exportWinnersCsv(): void {
   downloadText(toCsv(winnerRows()), `${safeFilename(useSettingsStore().settings.activityName)}-中奖名单.csv`, 'text/csv;charset=utf-8')
+}
+
+function wheelRows(): Array<Array<string | number>> {
+  const records = [...useWheelStore().history].sort((a, b) => a.timestamp - b.timestamp)
+  return [
+    ['序号', '时间', '上台人', '抽中奖品', '图标'],
+    ...records.map((r, i) => [
+      i + 1,
+      new Date(r.timestamp).toLocaleString('zh-CN', { hour12: false }),
+      r.playerName ?? '',
+      r.giftName,
+      r.emoji,
+    ]),
+  ]
+}
+
+/** 导出幸运大转盘领奖记录 .xlsx（与名单抽奖导出互不覆盖） */
+export function exportWheelXlsx(): void {
+  const sheet = XLSX.utils.aoa_to_sheet(wheelRows())
+  sheet['!cols'] = [{ wch: 8 }, { wch: 22 }, { wch: 14 }, { wch: 20 }, { wch: 8 }]
+  const book = XLSX.utils.book_new()
+  XLSX.utils.book_append_sheet(book, sheet, '转盘领奖记录')
+  const out = XLSX.write(book, { bookType: 'xlsx', type: 'array' }) as ArrayBuffer
+  downloadBlob(
+    new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
+    `${safeFilename(useSettingsStore().settings.activityName)}-转盘领奖记录.xlsx`,
+  )
+}
+
+export function exportWheelCsv(): void {
+  downloadText(
+    toCsv(wheelRows()),
+    `${safeFilename(useSettingsStore().settings.activityName)}-转盘领奖记录.csv`,
+    'text/csv;charset=utf-8',
+  )
 }
 
 export function buildConfigJson(): string {

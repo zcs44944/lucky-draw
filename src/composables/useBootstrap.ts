@@ -5,6 +5,7 @@ import { useParticipantStore } from '@/stores/participant'
 import { usePrizeStore } from '@/stores/prize'
 import { useSettingsStore } from '@/stores/settings'
 import { useDrawHistoryStore } from '@/stores/drawHistory'
+import { useWheelStore } from '@/stores/wheel'
 import { useAdminLogStore } from '@/stores/adminLog'
 import { seedDemoIfRequested } from '@/composables/useDemoSeed'
 import { useTheme } from '@/composables/useTheme'
@@ -20,6 +21,7 @@ export function useBootstrap() {
       usePrizeStore(),
       useSettingsStore(),
       useDrawHistoryStore(),
+      useWheelStore(),
       useAdminLogStore(),
     ]
     try {

@@ -68,6 +68,40 @@ export interface AppSettings {
   pauseBetweenWinners: boolean
 }
 
+/** 幸运大转盘：礼物库存即份数，每份占转盘一格 */
+export interface WheelGift {
+  id: string
+  name: string
+  emoji: string
+  total: number
+  remaining: number
+}
+
+export interface WheelSettings {
+  /** 转盘旋转时长（毫秒） */
+  spinDurationMs: number
+  /** 额外补 1 格「谢谢参与」 */
+  showThanks: boolean
+  /** 是否记录上台抽奖人姓名 */
+  recordPlayer: boolean
+}
+
+export interface WheelRecord {
+  id: string
+  giftId: string | null
+  giftName: string
+  emoji: string
+  playerName?: string
+  timestamp: number
+}
+
+export interface WheelSlice {
+  key: string
+  giftId: string | null
+  label: string
+  emoji: string
+}
+
 export interface Snapshot {
   name: string
   time: number
