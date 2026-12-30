@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import type { WheelRecord } from '@/types'
+import type { WheelRecord, WheelSlice } from '@/types'
 import { useWheelStore } from '@/stores/wheel'
 import { useParticipantStore } from '@/stores/participant'
 import { useSettingsStore } from '@/stores/settings'
@@ -8,8 +8,37 @@ import { useToast } from '@/composables/useToast'
 import { useAudio } from '@/composables/useAudio'
 import { useTheme } from '@/composables/useTheme'
 import { randomInt } from '@/composables/useRandom'
-import { buildWheelSlices, computeTargetRotation, landedSliceIndex, pickWheelIndex } from '@/utils/wheelCore'
+import {
+  buildWheelSlices,
+  computeTargetRotation,
+  landedSliceIndex,
+  pickWheelIndex,
+  stepPointerPhysics,
+  wheelEase,
+  type PointerPhysicsState,
+} from '@/utils/wheelCore'
 import { exportWheelXlsx } from '@/utils/io'
+
+const WHEEL_ANGLE_KEY = 'luckydraw:wheel-angle'
+
+function readSavedAngle(): number {
+  try {
+    const raw = Number(localStorage.getItem(WHEEL_ANGLE_KEY) ?? 0)
+    if (!Number.isFinite(raw)) return 0
+    return ((raw % 360) + 360) % 360
+  } catch {
+    return 0
+  }
+}
+
+function saveAngle(angle: number): void {
+  try {
+    const mod = ((angle % 360) + 360) % 360
+    localStorage.setItem(WHEEL_ANGLE_KEY, String(Math.round(mod * 1000) / 1000))
+  } catch {
+    // 隐私模式存储不可用时仅保持内存角度
+  }
+}
 
 const wheelStore = useWheelStore()
 const participantStore = useParticipantStore()
@@ -18,19 +47,32 @@ const toast = useToast()
 const audio = useAudio()
 const theme = useTheme()
 
-const rotation = ref(0)
+/** 当前显示角度（顺时针 deg），未转动时保持上次停稳位置 */
+const rotation = ref(readSavedAngle())
+const pointerAngle = ref(0)
 const spinning = ref(false)
-const durationMs = ref(0)
 const lastRecord = ref<WheelRecord | null>(null)
 const playerInput = ref('')
-let stopTimer = 0
 
-const slices = computed(() => buildWheelSlices(wheelStore.gifts, wheelStore.settings))
-const sectorDeg = computed(() => 360 / Math.max(1, slices.value.length))
-const labelFont = computed(() => (slices.value.length > 14 ? 12 : slices.value.length > 9 ? 14 : 16))
-const maxLabelChars = computed(() => (slices.value.length > 12 ? 4 : 6))
+/**
+ * 屏幕上的扇区快照：转盘转动和停稳展示期间保持冻结，
+ * 即使抽中后库存减少，格子也绝不会在指针下移位；只在下一次开转瞬间重排。
+ */
+const displaySlices = ref<WheelSlice[]>(buildWheelSlices(wheelStore.gifts, wheelStore.settings))
+const sectorDeg = computed(() => 360 / Math.max(1, displaySlices.value.length))
+const labelFont = computed(() => (displaySlices.value.length > 14 ? 12 : displaySlices.value.length > 9 ? 14 : 16))
+const maxLabelChars = computed(() => (displaySlices.value.length > 12 ? 4 : 6))
 const showPlayerInput = computed(() => wheelStore.settings.recordPlayer && !spinning.value)
 const allSoldOut = computed(() => wheelStore.totalRemaining === 0 && !wheelStore.settings.showThanks)
+
+const pegs = computed(() => {
+  const n = displaySlices.value.length
+  if (n <= 1) return []
+  return Array.from({ length: n }, (_, i) => {
+    const rad = (i * (360 / n) * Math.PI) / 180
+    return { x: 250 + 226 * Math.sin(rad), y: 250 - 226 * Math.cos(rad) }
+  })
+})
 
 const themeStyle = computed(() => {
   const t = theme.current.value
@@ -42,6 +84,7 @@ const themeStyle = computed(() => {
       thanksText: '#fde68a',
       rim: '#f59e0b',
       rimBg: '#7f1d1d',
+      peg: '#fef08a',
       hub: 'radial-gradient(circle, #ef4444, #991b1b)',
     }
   }
@@ -53,6 +96,7 @@ const themeStyle = computed(() => {
       thanksText: '#475569',
       rim: '#fb923c',
       rimBg: '#fdba74',
+      peg: '#f97316',
       hub: 'radial-gradient(circle, #fb923c, #ea580c)',
     }
   }
@@ -63,6 +107,7 @@ const themeStyle = computed(() => {
     thanksText: '#7dd3fc',
     rim: '#38bdf8',
     rimBg: '#0c2c5e',
+    peg: '#bae6fd',
     hub: 'radial-gradient(circle, #0ea5e9, #1d4ed8)',
   }
 })
@@ -110,49 +155,94 @@ function pickRandomPlayer(): void {
   playerInput.value = list[randomInt(list.length)].name
 }
 
+let rafId = 0
+let spinStartTime = 0
+let spinStartAngle = 0
+let spinTargetAngle = 0
+let spinDurationMs = 0
+let activeSpinList: WheelSlice[] = []
+let prevFrameTime = 0
+let prevAngle = 0
+let pointerState: PointerPhysicsState = { angleDeg: 0, velocityDeg: 0 }
+let lastTickAt = 0
+
 function startSpin(): void {
   if (spinning.value) return
-  if (slices.value.length === 0) return
+  const fresh = buildWheelSlices(wheelStore.gifts, wheelStore.settings)
+  if (fresh.length === 0) return
   if (allSoldOut.value) {
     toast.error('转盘上的礼物已经全部抽完啦，可在设置里补满库存')
     return
   }
-  const spinList = [...slices.value]
-  const targetIndex = pickWheelIndex(spinList.length)
-  const jitter = randomInt(1000) / 1000 - 0.5
-  const ratio = jitter * 0.44 // [-0.22, 0.22]
-  const target = computeTargetRotation(rotation.value, targetIndex, spinList.length, 5 + randomInt(3), ratio)
+
+  // 开转这一刻才更新扇区排布；起点严格沿用当前停稳角度
+  displaySlices.value = fresh
+  activeSpinList = [...fresh]
+  const targetIndex = pickWheelIndex(fresh.length)
+  const ratio = (randomInt(1000) / 1000 - 0.5) * 0.44
+  const extraSpins = 5 + randomInt(3)
+  spinStartAngle = rotation.value
+  spinTargetAngle = computeTargetRotation(spinStartAngle, targetIndex, fresh.length, extraSpins, ratio)
+  spinDurationMs = wheelStore.settings.spinDurationMs
+  spinStartTime = performance.now()
+  prevFrameTime = spinStartTime
+  prevAngle = spinStartAngle
 
   spinning.value = true
-  durationMs.value = wheelStore.settings.spinDurationMs
   void audio.startCustom()
-  audio.playTick()
-  requestAnimationFrame(() => {
-    requestAnimationFrame(() => {
-      rotation.value = target
-    })
-  })
+}
 
-  window.clearTimeout(stopTimer)
-  stopTimer = window.setTimeout(() => {
-    const landedIdx = landedSliceIndex(rotation.value, spinList.length)
-    const slice = spinList[landedIdx] ?? spinList[targetIndex]
-    try {
+function finishSpin(): void {
+  const idx = landedSliceIndex(rotation.value, activeSpinList.length)
+  const slice = activeSpinList[idx]
+  try {
+    if (slice) {
       const record = wheelStore.commitResult(slice, playerInput.value)
       lastRecord.value = record
       playerInput.value = ''
-      spinning.value = false
+      saveAngle(rotation.value)
       audio.playWin()
-    } catch (error) {
-      spinning.value = false
-      toast.error(error instanceof Error ? error.message : '抽奖失败')
     }
-  }, wheelStore.settings.spinDurationMs)
+  } catch (error) {
+    toast.error(error instanceof Error ? error.message : '抽奖失败')
+  } finally {
+    spinning.value = false
+    audio.stopCustom()
+  }
+}
+
+function tick(now: number) {
+  const dtSec = Math.min(0.05, Math.max(0.001, (now - prevFrameTime) / 1000))
+  prevFrameTime = now
+
+  let crossings = 0
+  let omega = 0
+  if (spinning.value) {
+    const t = Math.min(1, (now - spinStartTime) / Math.max(1, spinDurationMs))
+    const eased = wheelEase(t)
+    const nextAngle = spinStartAngle + (spinTargetAngle - spinStartAngle) * eased
+    omega = (nextAngle - prevAngle) / dtSec
+    const degPerSector = 360 / Math.max(1, activeSpinList.length)
+    crossings = Math.floor(nextAngle / degPerSector) - Math.floor(prevAngle / degPerSector)
+    rotation.value = nextAngle
+    prevAngle = nextAngle
+
+    if (crossings > 0 && now - lastTickAt > 42) {
+      lastTickAt = now
+      audio.playTick()
+    }
+    if (t >= 1) finishSpin()
+  }
+
+  pointerState = stepPointerPhysics(pointerState, spinning.value ? crossings : 0, spinning.value ? omega : 0, dtSec)
+  pointerAngle.value = pointerState.angleDeg
+  rafId = requestAnimationFrame(tick)
 }
 
 function onKeydown(e: KeyboardEvent) {
+  if (e.repeat) return
   const target = e.target as HTMLElement | null
-  if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return
+  if (target && ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON'].includes(target.tagName)) return
   if (e.code === 'Space') {
     e.preventDefault()
     startSpin()
@@ -163,13 +253,22 @@ onMounted(() => {
   window.addEventListener('keydown', onKeydown)
   const params = new URLSearchParams(window.location.search)
   if (params.get('demo') === '1' && params.get('preview') === 'wheel-result') {
-    const firstSlice = slices.value.find((s) => s.giftId !== null)
-    if (firstSlice) lastRecord.value = wheelStore.commitResult(firstSlice)
+    const idx = displaySlices.value.findIndex((s) => s.giftId !== null)
+    const target = displaySlices.value[idx]
+    if (target) {
+      rotation.value = computeTargetRotation(rotation.value, idx, displaySlices.value.length, 1, 0)
+      prevAngle = rotation.value
+      saveAngle(rotation.value)
+      lastRecord.value = wheelStore.commitResult(target)
+    }
   }
+  rafId = requestAnimationFrame(tick)
 })
+
 onBeforeUnmount(() => {
-  window.clearTimeout(stopTimer)
+  cancelAnimationFrame(rafId)
   window.removeEventListener('keydown', onKeydown)
+  audio.stopCustom()
 })
 
 defineExpose({ startSpin })
@@ -190,15 +289,14 @@ defineExpose({ startSpin })
           class="wheel-rotor"
           :style="{
             transform: `rotate(${rotation}deg)`,
-            transitionDuration: `${durationMs}ms`,
             borderColor: themeStyle.rim,
           }"
         >
           <svg viewBox="0 0 500 500" class="wheel-svg" aria-label="奖品幸运大转盘">
-            <circle v-if="slices.length === 1" cx="250" cy="250" r="240" :fill="sliceFill(0, slices[0].giftId)" />
+            <circle v-if="displaySlices.length === 1" cx="250" cy="250" r="240" :fill="sliceFill(0, displaySlices[0]?.giftId ?? null)" />
             <template v-else>
               <path
-                v-for="(s, i) in slices"
+                v-for="(s, i) in displaySlices"
                 :key="s.key"
                 :d="slicePath(i)"
                 :fill="sliceFill(i, s.giftId)"
@@ -207,7 +305,7 @@ defineExpose({ startSpin })
               />
             </template>
             <g
-              v-for="(s, i) in slices"
+              v-for="(s, i) in displaySlices"
               :key="`label-${s.key}`"
               :transform="`rotate(${(i + 0.5) * sectorDeg} 250 250)`"
             >
@@ -229,12 +327,27 @@ defineExpose({ startSpin })
                 :fill="sliceText(i, s.giftId)"
               >{{ shortLabel(s.label) }}</text>
             </g>
+            <!-- 外圈分格拨柱：随盘一起转，指针扫过时真实拨动指针 -->
+            <circle
+              v-for="(p, i) in pegs"
+              :key="`peg-${i}`"
+              :cx="p.x"
+              :cy="p.y"
+              r="3.4"
+              :fill="themeStyle.peg"
+              stroke="rgb(0 0 0 / 25%)"
+              stroke-width="0.8"
+            />
             <circle cx="250" cy="250" r="238" fill="none" :stroke="themeStyle.rim" stroke-width="4" />
           </svg>
         </div>
 
-        <div class="pointer" :class="{ shaking: spinning }" :style="{ background: themeStyle.hub, borderColor: themeStyle.rim }">
-          <div class="pointer-tip" :style="{ borderTopColor: themeStyle.rim }"></div>
+        <div class="pointer-pivot">
+          <div class="pointer-swing" :style="{ transform: `rotate(${pointerAngle}deg)` }">
+            <div class="pointer" :style="{ background: themeStyle.hub, borderColor: themeStyle.rim }">
+              <div class="pointer-tip" :style="{ borderTopColor: themeStyle.rim }"></div>
+            </div>
+          </div>
         </div>
 
         <button
@@ -260,7 +373,7 @@ defineExpose({ startSpin })
         {{ spinning ? '转盘旋转中…' : allSoldOut ? '礼物已抽完 · 请去补库存' : lastRecord ? '下一位 · 再抽一次' : '转动幸运转盘' }}
       </button>
       <p class="wheel-hint">
-        共 {{ slices.length }} 格 · 剩余礼物 {{ wheelStore.totalRemaining }} 份{{ wheelStore.settings.showThanks ? ' · 含 1 格谢谢参与' : '' }}
+        当前画面 {{ displaySlices.length }} 格 · 剩余礼物 {{ wheelStore.totalRemaining }} 份{{ wheelStore.settings.showThanks ? ' · 含谢谢参与' : '' }}
       </p>
     </div>
 
@@ -340,35 +453,44 @@ defineExpose({ startSpin })
   border-radius: 50%;
   overflow: hidden;
   border: 2px solid;
-  transition-property: transform;
-  transition-timing-function: cubic-bezier(0.1, 0.82, 0.12, 1);
   will-change: transform;
 }
 .wheel-svg { width: 100%; height: 100%; display: block; }
-.pointer {
+.pointer-pivot {
   position: absolute;
   left: 50%;
   top: -20px;
   width: 54px;
-  height: 54px;
+  height: 0;
   margin-left: -27px;
+  z-index: 5;
+}
+.pointer-swing {
+  position: relative;
+  width: 54px;
+  height: 54px;
+  transform-origin: 27px 27px;
+  will-change: transform;
+}
+.pointer {
+  position: relative;
+  width: 54px;
+  height: 54px;
   border-radius: 50%;
   border: 3px solid;
-  z-index: 5;
   display: grid;
   place-items: center;
   box-shadow: 0 6px 20px rgb(0 0 0 / 35%);
 }
 .pointer-tip {
   position: absolute;
-  top: 44px;
+  top: 46px;
   width: 0; height: 0;
   border-left: 17px solid transparent;
   border-right: 17px solid transparent;
-  border-top: 34px solid;
+  border-top: 36px solid;
   filter: drop-shadow(0 4px 8px rgb(0 0 0 / 35%));
 }
-.pointer.shaking { animation: pointer-shake 0.18s ease-in-out infinite; }
 .hub-btn {
   position: absolute;
   left: 50%;
@@ -468,7 +590,7 @@ defineExpose({ startSpin })
   background: color-mix(in oklch, var(--color-bg), transparent 30%);
   font-size: 0.88rem;
 }
-.r-emoji { font-size: 1.15rem; }
+.r-emoji { font-size: 1.15rem; font-family: 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', sans-serif; }
 .r-gift { font-weight: 700; }
 .r-person { margin-left: auto; font-size: 0.8rem; color: var(--color-accent); font-weight: 700; }
 .r-time { font-size: 0.74rem; font-family: var(--font-number); }
@@ -481,7 +603,6 @@ defineExpose({ startSpin })
 @keyframes pop-in { from { opacity: 0; transform: scale(0.9) translateY(16px); } to { opacity: 1; transform: scale(1) translateY(0); } }
 @keyframes gift-bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
 @keyframes bulb-flash { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
-@keyframes pointer-shake { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-14deg); } }
 @media (max-width: 960px) {
   .wheel-stage { grid-template-columns: 1fr; gap: 24px; }
 }

@@ -66,6 +66,68 @@ export function computeTargetRotation(
   return baseRotationDeg + extraSpins * 360 + forward
 }
 
+/** 三次贝塞尔缓动求解（牛顿迭代），用于 rAF 精确驱动转盘角度 */
+export function cubicBezier(x1: number, y1: number, x2: number, y2: number): (t: number) => number {
+  const sampleX = (t: number) => 3 * (1 - t) * (1 - t) * t * x1 + 3 * (1 - t) * t * t * x2 + t * t * t
+  const sampleY = (t: number) => 3 * (1 - t) * (1 - t) * t * y1 + 3 * (1 - t) * t * t * y2 + t * t * t
+  const sampleDX = (t: number) => 3 * (1 - t) * (1 - t) * x1 + 6 * (1 - t) * t * (x2 - x1) + 3 * t * t * (1 - x2)
+  return (x: number) => {
+    if (x <= 0) return 0
+    if (x >= 1) return 1
+    let t = x
+    for (let i = 0; i < 8; i++) {
+      const err = sampleX(t) - x
+      if (Math.abs(err) < 1e-6) break
+      const d = sampleDX(t)
+      if (Math.abs(d) < 1e-6) break
+      t -= err / d
+    }
+    return sampleY(Math.max(0, Math.min(1, t)))
+  }
+}
+
+/** 转盘旋转缓动：柔和起步加速，后段长距离摩擦减速停稳 */
+export const wheelEase = cubicBezier(0.14, 0.72, 0.08, 1)
+
+export interface PointerPhysicsState {
+  angleDeg: number
+  velocityDeg: number
+}
+
+/**
+ * 拨针物理：只有拨针扫过分格拨柱（pegCrossings > 0）时才受冲量拨动，
+ * 拨动幅度与当前角速度成正比；随后按弹簧阻尼回弹，速度为 0 后自然静止，绝不持续空抖。
+ */
+export function stepPointerPhysics(
+  state: PointerPhysicsState,
+  pegCrossings: number,
+  omegaDegPerSec: number,
+  dtSec: number,
+): PointerPhysicsState {
+  const dt = Math.max(0, Math.min(0.05, dtSec))
+  let { angleDeg, velocityDeg } = state
+  const omega = Math.max(0, Math.abs(omegaDegPerSec))
+  if (pegCrossings > 0 && omega > 1) {
+    const kick = Math.min(1150, 70 + omega * 0.85)
+    velocityDeg += kick
+  }
+  // 弹簧刚度与阻尼
+  const stiffness = 1150
+  const damping = 34
+  const subSteps = 4
+  const h = dt / subSteps
+  for (let i = 0; i < subSteps; i++) {
+    const acc = -stiffness * angleDeg - damping * velocityDeg
+    velocityDeg += acc * h
+    angleDeg += velocityDeg * h
+  }
+  angleDeg = Math.max(-4, Math.min(42, angleDeg))
+  if (pegCrossings === 0 && Math.abs(angleDeg) < 0.02 && Math.abs(velocityDeg) < 0.2) {
+    return { angleDeg: 0, velocityDeg: 0 }
+  }
+  return { angleDeg, velocityDeg }
+}
+
 /** 校验旋转结束后目标下标确实正对指针 */
 export function landedSliceIndex(rotationDeg: number, sliceCount: number): number {
   const sectorDeg = 360 / sliceCount

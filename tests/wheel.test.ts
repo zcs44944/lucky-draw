@@ -1,7 +1,14 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { useWheelStore } from '@/stores/wheel'
-import { buildWheelSlices, computeTargetRotation, landedSliceIndex, pickWheelIndex } from '@/utils/wheelCore'
+import {
+  buildWheelSlices,
+  computeTargetRotation,
+  landedSliceIndex,
+  pickWheelIndex,
+  stepPointerPhysics,
+  wheelEase,
+} from '@/utils/wheelCore'
 import type { WheelGift } from '@/types'
 
 function gifts(): WheelGift[] {
@@ -91,5 +98,43 @@ describe('转盘独立数据仓库', () => {
     expect(store.gifts[0].remaining).toBe(2)
     store.resetStockAndHistory()
     expect(store.history).toHaveLength(0)
+  })
+})
+
+describe('转盘缓动与指针物理', () => {
+  it('缓动曲线端点准确且单调递增', () => {
+    expect(wheelEase(0)).toBe(0)
+    expect(wheelEase(1)).toBe(1)
+    let prev = 0
+    for (let i = 1; i <= 100; i++) {
+      const v = wheelEase(i / 100)
+      expect(v).toBeGreaterThanOrEqual(prev)
+      prev = v
+    }
+  })
+
+  it('指针只随拨柱冲量摆动，转盘停稳后自动回弹归零不空抖', () => {
+    // 高速时每帧都有拨柱经过：摆角明显放大
+    let fast = { angleDeg: 0, velocityDeg: 0 }
+    let fastPeak = 0
+    for (let i = 0; i < 30; i++) {
+      fast = stepPointerPhysics(fast, 1, 2400, 1 / 60)
+      fastPeak = Math.max(fastPeak, Math.abs(fast.angleDeg))
+    }
+    expect(fastPeak).toBeGreaterThan(12)
+
+    // 低速时拨动峰值远小于高速
+    let slow = { angleDeg: 0, velocityDeg: 0 }
+    let slowPeak = 0
+    for (let i = 0; i < 30; i++) {
+      slow = stepPointerPhysics(slow, 1, 120, 1 / 60)
+      slowPeak = Math.max(slowPeak, Math.abs(slow.angleDeg))
+    }
+    expect(slowPeak).toBeLessThan(fastPeak / 2)
+
+    // 转盘完全停下后（omega = 0，无拨柱），2 秒内回到 0 并保持
+    let state = fast
+    for (let i = 0; i < 120; i++) state = stepPointerPhysics(state, 0, 0, 1 / 60)
+    expect(state).toEqual({ angleDeg: 0, velocityDeg: 0 })
   })
 })
