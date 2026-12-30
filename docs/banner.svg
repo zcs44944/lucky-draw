@@ -1,23 +1,25 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 260" width="1200" height="260">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#020617"/>
-      <stop offset="0.55" stop-color="#0c2745"/>
-      <stop offset="1" stop-color="#020617"/>
+      <stop offset="0" stop-color="#030a1e"/>
+      <stop offset="0.5" stop-color="#0b2a5e"/>
+      <stop offset="1" stop-color="#030a1e"/>
     </linearGradient>
     <linearGradient id="cyan" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#a5f3fc"/>
-      <stop offset="0.5" stop-color="#22d3ee"/>
-      <stop offset="1" stop-color="#c4b5fd"/>
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.5" stop-color="#7dd3fc"/>
+      <stop offset="1" stop-color="#38bdf8"/>
     </linearGradient>
-    <radialGradient id="glow"><stop stop-color="#22d3ee" stop-opacity="0.3"/><stop offset="1" stop-color="#22d3ee" stop-opacity="0"/></radialGradient>
+    <radialGradient id="glow"><stop stop-color="#38bdf8" stop-opacity="0.32"/><stop offset="1" stop-color="#38bdf8" stop-opacity="0"/></radialGradient>
   </defs>
   <rect width="1200" height="260" rx="24" fill="url(#bg)"/>
-  <ellipse cx="600" cy="130" rx="420" ry="170" fill="url(#glow)"/>
-  <g opacity="0.2" stroke="#67e8f9" fill="none" stroke-width="1">
-    <circle cx="600" cy="130" r="95"/><circle cx="600" cy="130" r="145" stroke-dasharray="8 10"/>
+  <ellipse cx="600" cy="130" rx="460" ry="180" fill="url(#glow)"/>
+  <g opacity="0.28" stroke="#7dd3fc" fill="none" stroke-width="1.2">
+    <ellipse cx="600" cy="132" rx="170" ry="44"/>
+    <ellipse cx="600" cy="132" rx="210" ry="58" stroke-dasharray="8 10"/>
   </g>
-  <text x="600" y="112" text-anchor="middle" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="62" font-weight="800" fill="url(#cyan)">🎉 LuckyDraw 🎉</text>
-  <text x="600" y="168" text-anchor="middle" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="24" font-weight="600" fill="#e0f2fe">大屏自动连抽 · 多列真实名单滚动 · 中奖者逐个揭晓</text>
-  <text x="600" y="212" text-anchor="middle" font-family="system-ui,sans-serif" font-size="16" letter-spacing="3" fill="#7dd3fc">ONE BUTTON · NO BACKEND · LOCAL FIRST · MIT</text>
+  <path d="M40 238 Q600 175 1160 238" fill="none" stroke="#38bdf8" stroke-opacity="0.65" stroke-width="2"/>
+  <text x="600" y="112" text-anchor="middle" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="62" font-weight="900" font-style="italic" fill="url(#cyan)">LuckyDraw 幸运抽奖</text>
+  <text x="600" y="168" text-anchor="middle" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="24" font-weight="600" fill="#e0f2fe">全员入圈碰撞 · 圈中弹出中奖 · 主持人控场 · 幸运大转盘抽礼</text>
+  <text x="600" y="214" text-anchor="middle" font-family="system-ui,sans-serif" font-size="15" letter-spacing="3" fill="#7dd3fc">DUAL MODE · HOST CONTROL · NO BACKEND · LOCAL FIRST · MIT</text>
 </svg>

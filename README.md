@@ -2,11 +2,11 @@
 
 <img src="docs/banner.svg" width="100%" alt="LuckyDraw Banner" />
 
-# 🎉 LuckyDraw
+# 🎉 LuckyDraw 幸运抽奖
 
-**适合公司年会 / 多人活动的大屏抽奖工具：一个按钮开始，全部奖项自动连抽**
+**为年会 / 晚会大屏而生的双玩法抽奖舞台：全员入圈碰撞抽人 + 幸运大转盘抽礼**
 
-多列真实名单滚动、逐个揭晓、按奖项排名出总榜；纯前端零后端，所有数据只留在你的浏览器里。
+主持人控场节奏、3D 水晶礼盒开场、三套独立视觉风格；纯前端零后端，所有数据只留在现场电脑的浏览器里。
 
 [![MIT License](https://img.shields.io/badge/license-MIT-blue.svg?style=for-the-badge)](LICENSE)
 [![Vue 3.5](https://img.shields.io/badge/Vue-3.5-42b883?style=for-the-badge&logo=vuedotjs&logoColor=white)](https://vuejs.org/)
@@ -16,7 +16,7 @@
 [![No Backend](https://img.shields.io/badge/backend-none-success?style=for-the-badge)]()
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen?style=for-the-badge)](CONTRIBUTING.md)
 
-### 🚀 [在线体验](https://zcs44944.github.io/lucky-draw/) · [演示数据](https://zcs44944.github.io/lucky-draw/?demo=1) · [滚动演示](https://zcs44944.github.io/lucky-draw/?demo=1&preview=rolling) · [设置说明](#-怎么用) · [部署](#-部署)
+### 🚀 [在线体验](https://zcs44944.github.io/lucky-draw/) · [名单演示](https://zcs44944.github.io/lucky-draw/?demo=1) · [转盘演示](https://zcs44944.github.io/lucky-draw/?demo=1&mode=wheel) · [碰撞滚动演示](https://zcs44944.github.io/lucky-draw/?demo=1&preview=rolling) · [部署](#-部署)
 
 </div>
 
@@ -25,60 +25,91 @@
 ## 🖼️ 界面轮播预览
 
 <div align="center">
-  <img src="docs/carousel.gif" width="100%" alt="LuckyDraw 大屏自动轮播：待机 / 多列滚动 / 逐个揭晓 / 总榜 / 盛典金红风格" />
+  <img src="docs/carousel.gif" width="100%" alt="LuckyDraw 大屏轮播：水晶礼盒待机 / 全员入圈碰撞 / 圈中弹出控场 / 幸运大转盘 / 盛典金红 / 中奖总榜" />
   <br/><br/>
-  <strong>自动轮播 · 真实大屏界面（名单为通用假名演示数据）</strong>
+  <strong>真实大屏界面截图（名单均为张三、李四等通用假名演示数据）</strong>
 </div>
 
-<details>
-<summary>📂 点击展开单张高清截图</summary>
+<details open>
+<summary>📂 点击收起 / 展开高清截图</summary>
 
 | 场景 | 预览 |
 | --- | --- |
-| 🎲 大屏待机（只有一个开始按钮） | <img src="docs/preview-draw.png" width="480" alt="大屏待机" /> |
-| 🌊 8 列真实名单滚动 | <img src="docs/preview-rolling.png" width="480" alt="多列滚动" /> |
-| ✨ 定格后逐个揭晓 | <img src="docs/preview-reveal.png" width="480" alt="逐个揭晓" /> |
-| 🏆 全部结束按奖项排名总榜 | <img src="docs/preview-final.png" width="480" alt="中奖名单总榜" /> |
-| 🏮 盛典金红风格 | <img src="docs/preview-festive.png" width="480" alt="盛典金红" /> |
+| 💎 3D 水晶礼盒待机（深空地平线弧光） | <img src="docs/preview-draw.png" width="480" alt="水晶礼盒待机" /> |
+| 🌐 全员名单入圈碰撞（所有名字都在圆内碰撞） | <img src="docs/preview-rolling.png" width="480" alt="全员入圈碰撞" /> |
+| ✨ 圈中点亮弹出 + 主持人「继续抽奖」控场 | <img src="docs/preview-reveal.png" width="480" alt="圈中弹出与主持人控场" /> |
+| 🎡 幸运大转盘（直接抽礼物，与名单抽奖互不干扰） | <img src="docs/preview-wheel.png" width="480" alt="幸运大转盘" /> |
+| 🏆 按奖项排名总榜（一键导出 Excel / CSV） | <img src="docs/preview-final.png" width="480" alt="中奖名单总榜" /> |
+| 🏮 盛典金红风格（鎏金红礼盒 + 独立舞台光效） | <img src="docs/preview-festive.png" width="480" alt="盛典金红" /> |
 | ◻️ 极简白昼风格 | <img src="docs/preview-minimal.png" width="480" alt="极简白昼" /> |
-| ⚙️ 简洁设置页 | <img src="docs/preview-settings.png" width="480" alt="设置页" /> |
+| ⚙️ 分组极简设置页（统一开关与弹窗） | <img src="docs/preview-settings.png" width="480" alt="设置页" /> |
 
 </details>
 
 ---
 
-## 🎯 怎么用
+## 🎯 两套玩法，一台电脑全搞定
 
-**大屏上只有一个「开始抽奖」按钮**，其余全部在右上角「⚙️ 设置」里提前配好：
+主界面顶部只有一个极窄胶囊切换：`名单抽奖` ｜ `幸运大转盘`，其余配置都在右上角「⚙ 设置」里提前完成。
 
-1. **人员名单**：手动一个个输入、粘贴分隔名单（换行/逗号/顿号/空格自动识别去重）、导入 CSV 或 Excel（`.xlsx / .xls`）
-2. **奖项编排**：按排名从上到下排列，拖拽或 ↑↓ 调顺序；抽奖时严格按此顺序依次进行
-3. **抽奖规则**（只有两个听得懂的开关）：
-   - **每人最多中奖一次**：开 = 所有人最多被抽中一次；关 = 纯看运气，同一个人可能中多个奖
-   - **启用内定名单（必抽人员）**：默认关闭；开启后可「选择人员 → 必中 → 选择奖项」，中奖名单标注「内定」
-   - **抽奖节奏**：设置名字滚动秒数、每位中奖者出现间隔、奖项间停顿，并自动估算整场耗时
-4. 回到大屏点 **开始抽奖**：8 列真实名单滚动 → 定格 → 每位中奖者逐个出现 → 自动进入下一个奖项
-5. 全部结束后展示 **按奖项排名的完整中奖名单**，一键导出 **Excel(.xlsx)** 或 **CSV**
+### 玩法一：名单抽奖（抽人）
 
-> 💡 设置页还提供三套**完全不同**的大屏风格、活动 Logo、MP3 配音上传、配置备份和「清除全部数据」。
+1. **导入名单**（支持手输一人、逗号/顿号/空格/跨行批量粘贴自动去重、CSV、`.xlsx / .xls` 表格预览导入）
+2. **编排奖项**：按排名从上到下抽取（如先三等奖后特等奖，也可自行排序），拖拽或 ↑↓ 调整
+3. **开始抽奖**：
+   - 待机画面：发光水晶礼盒 / 红金礼盒悬浮，星环围绕旋转，胶囊「开始抽奖」按钮
+   - 按下开始：所有候选人名字真实进入圆形能量场**相互碰撞**（不是与结果无关的假滚动）
+   - 抽出中奖者：圈中对应名字**金色点亮**，名字光牌从圈中实时位置飞出，落位成右侧大奖卡；多人按顺序依次弹出
+4. **主持人控场（核心机制）**：
+   - **每个奖项抽完必停**：例如特等奖只有 1 人，弹出后就停在大屏给主持人串词，按下「继续抽奖」才开始下一项
+   - **同一奖项多人是否逐个等待**：后台开关「多人中奖时，每出一个都等我按继续」
+     - **开（默认）**：每弹出 1 位就暂停，按一次「继续抽奖」（或空格）再出下一位，避免惊喜一次性全放完
+     - **关**：同一奖项内按设定间隔自动接连弹出；但奖项之间仍暂停等主持人
+   - 最后一个奖项也会定格展示，主持人按「查看中奖名单」进入总榜
+5. **总榜与导出**：按奖项排名完整呈现，一键导出 **Excel(.xlsx)** / **CSV**
+
+### 玩法二：幸运大转盘（直接抽礼物）
+
+适合**让同事轮流上台亲手抽礼品**、盲盒环节、阳光普照暖场，或给特定环节发特殊奖励：
+
+- **抽的是礼物不是人名**：转盘扇区是耳机、充电宝、保温杯等礼物图标与名称，抽完弹出精美礼物卡
+- **份数 = 格数（不用懂权重百分比）**：某礼物有几份就占几格；抽中 1 份库存减 1，抽空自动下盘，多几份就更容易中
+- **「谢谢参与」兜底**：可开关，开启后额外多 1 格谢谢参与（只占 1 格，不过度稀释奖品）
+- **记录上台人（选填开关，默认关）**：开启后转盘下方可输入上台同事姓名，或点「🎲 随机请一位」从名单抽一位上台人，抽完自动记录「谁中了什么」
+- **完全独立不冲突**：转盘礼物、库存、领奖记录使用独立的本地存储键，**不占用名单抽奖的「不重复」名额，也不混入名单中奖总榜**
+- **独立导出与重置**：一键导出转盘领奖 Excel / CSV（方便行政按名单发礼品）、补满库存、重置库存并清空转盘记录（保留确认弹窗）
+
+## 🕹️ 年会现场贴心细节
+
+- **三个听得懂的规则开关**：`每人最多中奖一次`、`启用内定名单（必抽人员）`、`多人中奖时每出一个都等我按继续` —— 没有任何黑话术语
+- **彩排后一键恢复**：设置页「清空已抽记录（保留全部名单）」只清中奖历史释放名额，防止彩排抽过的人正式抽不能再中
+- **内定对应奖项**：默认关闭；开启后配置「某人 → 必中某奖项」，中奖卡与总榜如实标注「内定」快照
+- **灵活节奏设置**：可调圈内碰撞滚动秒数、自动接连弹出间隔秒数（开启逐个等待时无需纠结间隔）
+- **全屏投屏 + 键盘控场**：右上角一键全屏（Esc 退出）；`Space` 开始 / 继续 / 转动转盘，`Esc` 关闭弹窗
+- **MP3 配音**：支持上传 5MB 以内 `.mp3` 作为抽奖背景配音（存 IndexedDB），未上传时使用 Web Audio 程序合成提示音
+- **数据安全**：所有弹窗统一风格、支持 `Esc` 关闭；危险清除需二次确认（清除全部数据需手动输入「清除」），不影响同域其他网站数据
 
 ## 🎨 三套独立风格（不是简单换色）
 
-| 风格 | 背景与装饰 | 字体气质 |
-| --- | --- | --- |
-| 🌌 **星际深空**（默认） | 深空星点、透视网格地板、旋转全息光环、扫描光束 | 等宽数字 + 科技无衬线 |
-| 🏮 **盛典金红** | 红金天鹅绒光幕、双侧舞台聚光灯、金色飘落粒子、雕花边框 | 典雅衬线 |
-| ◻️ **极简白昼** | 纯白留白、柔和渐变光斑、细线同心圆 | 克制无衬线 |
+| 风格 | 背景与舞台装饰 | 礼盒与转盘视觉 | 字体气质 |
+| --- | --- | --- | --- |
+| 🌌 **星际深空**（默认） | 深空蓝渐变、星轨透视网格、地平线双弧光带、全息光环 | 3D 冰蓝水晶礼盒 + 星环；霓虹发光科技转盘 | 等宽数字 + 科技无衬线 |
+| 🏮 **盛典金红** | 红金天鹅绒光幕、双侧聚光灯束、金箔飘落、雕花金框 | 3D 红金鎏金礼盒 + 金环；金边彩灯庙会展销转盘 | 典雅衬线 |
+| ◻️ **极简白昼** | 明亮留白、柔和渐变光斑、细线同心圆 | 清透水晶礼盒 + 柔蓝光环；奶油色柔光转盘 | 克制无衬线 |
+
+所有动画只使用 `transform / opacity` 或 Canvas 变换，并兼容系统「减少动态效果」（`prefers-reduced-motion`）设置。
 
 ## ✨ 特性对比
 
 | 对比项 | LuckyDraw | 常见在线抽奖工具 |
 | --- | --- | --- |
-| 大屏体验 | ✅ 多列真实队列滚动 + 逐个揭晓 + 全自动化 | ⚠️ 需人工逐个点击 |
-| 数据归属 | ✅ 只在你浏览器里 | ⚠️ 上传到别人服务器 |
-| 断网可用 | ✅ PWA 离线可跑 | ❌ 依赖网络 |
+| 抽奖模式 | ✅ 全员入圈碰撞抽人 + 独立大转盘抽礼物双模式 | ⚠️ 通常只有单一模式 |
+| 名单与结果关联 | ✅ 抽中者从圈内自己的实时位置飞出落位 | ⚠️ 常见假滚动后硬切名字 |
+| 主持人控场 | ✅ 奖项间必停，奖项内逐个等待可开关 | ⚠️ 一键自动放完或只能手动下一页 |
+| 数据归属 | ✅ 只在你自己的电脑浏览器里 | ⚠️ 上传到别人服务器 |
+| 断网可用 | ✅ PWA 离线可跑 / 本地静态服务运行 | ❌ 依赖网络 |
 | 随机算法 | ✅ 开源、`crypto` 随机 + 无偏拒绝采样 | ❌ 黑盒，无法验证 |
-| 名单导入 | ✅ 手输 / 分隔符 / 跨行 / CSV / Excel | ⚠️ 格式受限 |
+| 导入导出 | ✅ 手输 / 分隔符 / Excel 导入；名单与领奖双 Excel 导出 | ⚠️ 格式受限 |
 | 费用 | ✅ 免费、MIT | ⚠️ 常需付费解锁 |
 
 ## 🧩 快速开始
@@ -93,29 +124,43 @@ git config user.email "contributors@luckydraw.local"
 
 pnpm install
 pnpm dev          # 本地开发
+pnpm typecheck    # TypeScript strict 类型检查
+pnpm lint         # ESLint（拦截 Math.random）
 pnpm test         # 单元测试
 pnpm test:stat    # 手动运行统计分布检验
-pnpm build        # 构建产物到 dist/
+pnpm build        # 构建到 dist/（默认 base 为 /lucky-draw/）
 ```
 
-> 💡 打开 `http://localhost:5173/lucky-draw/?demo=1` 载入 34 位通用假名与 4 个奖项的演示数据；加 `&preview=rolling` / `&preview=reveal` / `&preview=final` 可直接预览各阶段效果。
+> 💡 预览参数（仅在带 `demo=1` 时生效，注入通用假名，不会污染正常首次使用）：
+> - `?demo=1`：注入 34 位假名与 4 个奖项
+> - `&theme=tech` / `festive` / `minimal`：切换主题
+> - `&preview=rolling` / `reveal` / `pause-winner` / `pause-prize` / `final`：直接预览对应大屏状态
+> - `&mode=wheel`：直接进入幸运大转盘
 
 ## 🌐 部署
 
 ### GitHub Pages
 
-本仓库已配置 `.github/workflows/deploy.yml`：推送 `main` 自动构建并发布。
+本仓库已配置 `.github/workflows/deploy.yml`：推送 `main` 自动跑 CI 并发布到 Pages。
 
-1. `vite.config.ts` 设置 `base: '/lucky-draw/'`（按仓库名修改）
+1. `vite.config.ts` 默认 `base: '/lucky-draw/'`（Fork 到其他仓库名时请同步修改）
 2. 仓库 **Settings → Pages → Build and deployment** 选择 **GitHub Actions**
-3. 推送 `main` 即访问 `https://<username>.github.io/<repo-name>/`
+3. 推送 `main`，部署完成后访问 `https://<username>.github.io/<repo-name>/`
 
-### 离线使用
+### 离线局域网 / 现场无网使用
 
-下载 [v1.0.0 Release](https://github.com/zcs44944/lucky-draw/releases/tag/v1.0.0) 中的离线包，或执行 `pnpm build` 后将 `dist/` 与 `docs/打开方式.txt` 打包为 `lucky-draw-offline.zip`，解压后：
+`vite build` 默认产物使用 `/lucky-draw/` 绝对路径；**本地直接静态服务离线包请用相对路径构建**：
+
+```bash
+pnpm install
+pnpm exec vite build --base=./
+```
+
+然后将 `dist/` 与 [`docs/打开方式.txt`](docs/打开方式.txt) 打包为 `lucky-draw-offline.zip` 拷到现场电脑，解压后运行：
 
 ```bash
 npx serve dist
+# 或进入 dist 目录后：python -m http.server 3000
 ```
 
 > ⚠️ 直接双击 `index.html` 会受浏览器本地文件 CORS 与自动播放策略限制，请用静态服务打开。
@@ -124,29 +169,31 @@ npx serve dist
 
 ## ⚖️ 公平性说明
 
-- 随机源统一 `crypto.getRandomValues()`，不使用 `Math.random()`（ESLint 强制拦截）
+- 随机源统一 `crypto.getRandomValues()`，不使用 `Math.random()`（ESLint 配置强制拦截）
 - 抽样用**拒绝采样**消除取模偏差，洗牌用 **Fisher–Yates**，均为无偏算法
-- 算法位于 [`src/utils/drawCore.ts`](src/utils/drawCore.ts) 与 [`src/composables/useRandom.ts`](src/composables/useRandom.ts)，为纯函数，可逐行审计
-- 配套单元测试覆盖分布均匀性、边界条件与配置组合
-- 状态锁 `drawStore.isDrawing` 保证连抽期间不重复触发；内存级，刷新自动释放，抽奖中请勿刷新页面
-- 内定开关默认关闭，关闭时算法层直接丢弃内定表；开启后中奖结果标注「内定」
+- 名单抽奖核心位于 [`src/utils/drawCore.ts`](src/utils/drawCore.ts)，转盘抽奖核心位于 [`src/utils/wheelCore.ts`](src/utils/wheelCore.ts)，随机源位于 [`src/composables/useRandom.ts`](src/composables/useRandom.ts)，全部为不读写 store 的纯函数，可逐行审计
+- 转盘用「先无偏随机选中扇区下标 → 再计算旋转目标角度停在该扇区内部」的方式，动画结果与随机结果严格一致
+- 配套单元测试覆盖抽样均匀性、碰撞与旋转停点落区、主持人控场状态机、转盘库存扣减与一键清除边界（`pnpm test:stat` 可手动跑统计分布测试）
+- 状态锁 `drawStore.isDrawing` 统一管理（含主持人暂停期间），内存级锁刷新即释放，抽奖中不建议刷新页面
+- 碰撞动画初始位置使用黄金角与确定性三角函数排布，同样不使用 `Math.random()`
 
-## 🕵️ 关于「内定 / 必抽人员」
+## 🕵️ 关于「内定 / 必抽人员」透明声明
 
-- 默认关闭，在设置页手动开启，并指定「某人 → 必中某奖项」
-- 开启后名单变更写入本地自查日志；中奖结果标注「内定」
-- 建议主办方在活动中主动向参与者说明是否启用。**透明比隐藏更值得信任。**
-- 日志仅保存在本地、无防篡改，不构成强证据；不设访问密钥，如需更强保护请自行加后端或改用其他方案
+- 默认关闭，在设置页手动开启并指定「某人 → 必中某奖项」
+- 内定开关关闭时，算法层直接丢弃内定表（等价空对象）；开启时优先满足内定名额，再随机补足剩余名额并洗牌，避免从顺序看出内定
+- 「每人最多中奖一次」开启时，已在前面奖项中过奖的内定人员不会再次抽中
+- 中奖结果带有当时的 `isFixed` 布尔快照（UI 显示「内定」标签），后续修改内定表**不会回溯改写**已产生的历史记录
+- 内定变更会写入本地自查日志（`AdminLog`），但日志仅保存在本地、**无防篡改**，不构成强证据；本工具不设密钥门槛。**透明比隐藏更值得信任。**
 
 ## 🔐 隐私
 
 - 无后端，无统计埋点，无第三方上报
-- 所有名单、配置、MP3 与图片保存在浏览器本地存储与 IndexedDB
-- 设置页「清除全部数据」可一次清空（严格限定 `luckydraw:` 前缀与两个指定 IndexedDB，不影响同域其他数据）
+- 所有名单、奖项、转盘配置与记录、MP3 与 Logo 均保存在当前浏览器的 `localStorage` 与 IndexedDB
+- 设置页「清除全部数据」严格限定删除 `luckydraw:` 前缀 key 与 `luckydraw-assets` / `luckydraw-snapshots` 两个指定 IndexedDB（带 5 秒超时兜底），绝不调用 `localStorage.clear()`，不碰同域其他应用数据
 
 ## 🤝 参与贡献
 
-欢迎 Issue、PR、主题投稿。请先阅读 [CONTRIBUTING.md](CONTRIBUTING.md)，并遵循 Conventional Commits。
+欢迎 Issue、PR 与主题投稿。请先阅读 [CONTRIBUTING.md](CONTRIBUTING.md)，并遵循 Conventional Commits；所有提交统一使用匿名署名 `LuckyDraw Contributors`。
 
 ## 📄 License
 

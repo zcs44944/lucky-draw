@@ -163,17 +163,8 @@ onMounted(() => {
   window.addEventListener('keydown', onKeydown)
   const params = new URLSearchParams(window.location.search)
   if (params.get('demo') === '1' && params.get('preview') === 'wheel-result') {
-    const gift = wheelStore.gifts.find((g) => g.remaining > 0)
-    if (gift) {
-      lastRecord.value = {
-        id: 'preview',
-        giftId: gift.id,
-        giftName: gift.name,
-        emoji: gift.emoji,
-        playerName: wheelStore.settings.recordPlayer ? '张三' : undefined,
-        timestamp: Date.now(),
-      }
-    }
+    const firstSlice = slices.value.find((s) => s.giftId !== null)
+    if (firstSlice) lastRecord.value = wheelStore.commitResult(firstSlice)
   }
 })
 onBeforeUnmount(() => {

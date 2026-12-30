@@ -46,8 +46,9 @@ export function seedDemoIfRequested(): void {
   if (!preview) return
   const drawStore = useDrawStore()
   const firstPrize = prizeStore.sorted[0]
+  const multiPrize = prizeStore.sorted.find((p) => p.count >= 3) ?? prizeStore.sorted[1] ?? firstPrize
   const secondPrize = prizeStore.sorted[1] ?? firstPrize
-  const targetPrize = preview === 'pause-prize' ? firstPrize : secondPrize
+  const targetPrize = preview === 'pause-winner' ? multiPrize : preview === 'reveal' ? secondPrize : firstPrize
   if (!targetPrize) return
   drawStore.currentPrize = targetPrize
   drawStore.rollingPool = participantStore.items.filter(
@@ -79,12 +80,14 @@ export function seedDemoIfRequested(): void {
     drawStore.phase = 'paused'
     drawStore.pauseKind = 'prize'
   } else if (preview === 'final') {
-    drawStore.runResults = prizeStore.sorted.map((prize, idx) => ({
-      prizeId: prize.id,
-      prizeName: prize.name,
-      winners: participantStore.items.slice(idx * 3, idx * 3 + prize.count).map((p) => ({ ...p, isFixed: false })),
-      timestamp: Date.now(),
-    }))
+    let cursor = 0
+    drawStore.runResults = prizeStore.sorted.map((prize) => {
+      const winners = participantStore.items
+        .slice(cursor, cursor + prize.count)
+        .map((p) => ({ ...p, isFixed: false }))
+      cursor += prize.count
+      return { prizeId: prize.id, prizeName: prize.name, winners, timestamp: Date.now() }
+    })
     drawStore.phase = 'finished'
   }
 }

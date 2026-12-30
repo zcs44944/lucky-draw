@@ -14,8 +14,8 @@ export default defineConfig({
         name: 'LuckyDraw · 年会抽奖工具',
         short_name: 'LuckyDraw',
         description: '零后端、本地优先、透明可审计的年会/活动抽奖工具',
-        theme_color: '#b91c1c',
-        background_color: '#2b1215',
+        theme_color: '#0b1a38',
+        background_color: '#030a1e',
         display: 'standalone',
         start_url: '/lucky-draw/',
         icons: [
@@ -24,7 +24,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webp,ico,woff2}'],
         navigateFallback: '/lucky-draw/index.html',
       },
       devOptions: { enabled: false },
