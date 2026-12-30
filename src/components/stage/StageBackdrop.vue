@@ -35,6 +35,9 @@ const festiveSparks = Array.from({ length: 20 }, (_, i) => ({
       <div class="tech-ring ring-c"></div>
       <div class="tech-scan"></div>
       <div class="tech-horizon"></div>
+      <div class="tech-arc arc-outer"></div>
+      <div class="tech-arc arc-inner"></div>
+      <div class="tech-floor-glow"></div>
     </template>
 
     <!-- 🏮 盛典金红 -->
@@ -66,7 +69,25 @@ const festiveSparks = Array.from({ length: 20 }, (_, i) => ({
 .backdrop { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
 
 /* ===== 星际深空 ===== */
-.theme-tech { background: radial-gradient(ellipse at 50% 10%, oklch(22% 0.08 270), var(--color-bg) 70%); }
+.theme-tech { background: radial-gradient(ellipse at 50% 12%, oklch(24% 0.09 258), oklch(13% 0.05 265) 58%, oklch(9% 0.03 268) 100%); }
+.tech-arc {
+  position: absolute;
+  left: -22%;
+  width: 144%;
+  height: 42vh;
+  border-radius: 50% 50% 0 0;
+  border-top: 3px solid color-mix(in oklch, var(--color-accent), white 20%);
+  box-shadow: 0 -6px 32px color-mix(in oklch, var(--color-accent), transparent 30%), inset 0 18px 44px color-mix(in oklch, var(--color-primary), transparent 60%);
+  pointer-events: none;
+}
+.arc-outer { bottom: -33vh; opacity: 0.95; }
+.arc-inner { bottom: -39vh; height: 48vh; opacity: 0.5; border-top-width: 2px; border-top-color: #60a5fa; }
+.tech-floor-glow {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 22vh;
+  background: radial-gradient(ellipse at 50% 100%, rgb(37 99 235 / 28%), transparent 72%);
+}
 .tech-grid { position: absolute; inset: 0; background-image: var(--stage-pattern); background-size: var(--stage-pattern-size); opacity: 0.9; }
 .tech-floor {
   position: absolute; left: -30%; right: -30%; bottom: -22%; height: 55%;

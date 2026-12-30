@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import StageBackdrop from '@/components/stage/StageBackdrop.vue'
+import IdleHero from '@/components/stage/IdleHero.vue'
 import OrbStage from '@/components/stage/OrbStage.vue'
 import FinalBoard from '@/components/stage/FinalBoard.vue'
 import LuckyWheel from '@/components/stage/LuckyWheel.vue'
@@ -19,30 +20,29 @@ const participantStore = useParticipantStore()
 const settingsStore = useSettingsStore()
 const toast = useToast()
 const audio = useAudio()
-const errorText = ref('')
+
 const mode = ref<'roster' | 'wheel'>(new URLSearchParams(window.location.search).get('mode') === 'wheel' ? 'wheel' : 'roster')
-
-function setMode(next: 'roster' | 'wheel') {
-  if (drawStore.isDrawing) return
-  mode.value = next
-}
-
-const active = computed(() =>
-  ['rolling', 'revealing', 'paused'].includes(drawStore.phase),
-)
-const currentIndex = computed(() =>
-  Math.max(0, prizeStore.sorted.findIndex((p) => p.id === drawStore.currentPrize?.id)),
-)
+const isFullscreen = ref(false)
+const active = computed(() => ['rolling', 'revealing', 'paused'].includes(drawStore.phase))
+const currentIndex = computed(() => Math.max(0, prizeStore.sorted.findIndex((p) => p.id === drawStore.currentPrize?.id)))
+const nextPrizeName = computed(() => prizeStore.sorted[currentIndex.value + 1]?.name ?? '')
+const isLastPrize = computed(() => currentIndex.value >= prizeStore.sorted.length - 1)
 const precheck = computed(() => drawStore.precheck())
+
+const continueHint = computed(() => {
+  if (drawStore.pauseKind === 'winner' && drawStore.currentPrize) {
+    return `「${drawStore.currentPrize.name}」已出 ${drawStore.revealedCount} / ${drawStore.currentPrize.count} 位 · 点击继续弹出下一位`
+  }
+  if (isLastPrize.value) return '全部奖项已抽完 · 点击查看完整中奖总榜'
+  return `本奖项已全部抽出 · 下一项：${nextPrizeName.value}`
+})
 
 async function start() {
   if (drawStore.isDrawing) return
   if (precheck.value) {
-    errorText.value = precheck.value
     toast.error(precheck.value)
     return
   }
-  errorText.value = ''
   void audio.startCustom()
   try {
     await drawStore.runAll({
@@ -54,57 +54,107 @@ async function start() {
   }
 }
 
-function onKeydown(e: KeyboardEvent) {
-  const target = e.target as HTMLElement | null
-  if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return
-  if (e.code === 'Space') {
-    if (drawStore.phase === 'paused') {
-      e.preventDefault()
-      drawStore.continueDraw()
-    } else if (!drawStore.isDrawing && drawStore.phase !== 'finished') {
-      e.preventDefault()
-      void start()
-    }
+function onMainAction() {
+  if (mode.value === 'wheel') return
+  if (drawStore.phase === 'paused') {
+    audio.playTick()
+    drawStore.continueDraw()
+    return
+  }
+  if (drawStore.phase === 'idle') void start()
+}
+
+function setMode(next: 'roster' | 'wheel') {
+  if (drawStore.isDrawing) return
+  mode.value = next
+}
+
+async function toggleFullscreen() {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen()
+    else await document.documentElement.requestFullscreen()
+  } catch {
+    toast.push('当前浏览器或环境不支持一键全屏，可按 F11 手动全屏', 'info', 3500)
   }
 }
-onMounted(() => window.addEventListener('keydown', onKeydown))
-onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
+
+function onFullscreenChange() {
+  isFullscreen.value = !!document.fullscreenElement
+}
+
+function onKeydown(e: KeyboardEvent) {
+  if (mode.value === 'wheel') return
+  const target = e.target as HTMLElement | null
+  if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return
+  if (e.code === 'Space' && (drawStore.phase === 'paused' || (drawStore.phase === 'idle' && !drawStore.isDrawing))) {
+    e.preventDefault()
+    onMainAction()
+  }
+}
+
+watch(
+  () => drawStore.phase,
+  (phase) => {
+    if (phase === 'finished') audio.stopCustom()
+  },
+)
+
+onMounted(() => {
+  window.addEventListener('keydown', onKeydown)
+  document.addEventListener('fullscreenchange', onFullscreenChange)
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKeydown)
+  document.removeEventListener('fullscreenchange', onFullscreenChange)
+  audio.stopCustom()
+  if (drawStore.isDrawing) drawStore.reset()
+})
 </script>
 
 <template>
   <div class="stage-page">
-    <StageBackdrop :energetic="active" />
+    <StageBackdrop :energetic="active || mode === 'wheel'" />
 
     <div class="stage-content">
       <header class="stage-top">
-        <span class="brand-name">{{ settingsStore.settings.activityName || 'LuckyDraw' }}</span>
-        <div class="mode-switch">
+        <div class="brand-block">
+          <strong class="brand-title">{{ settingsStore.settings.activityName || 'LuckyDraw' }}</strong>
+          <span class="brand-sub">LUCKY DRAW · ANNUAL GALA</span>
+        </div>
+
+        <div class="mode-switch" role="tablist" aria-label="抽奖模式切换">
           <button :class="{ active: mode === 'roster' }" :disabled="drawStore.isDrawing" @click="setMode('roster')">名单抽奖</button>
           <button :class="{ active: mode === 'wheel' }" :disabled="drawStore.isDrawing" @click="setMode('wheel')">幸运大转盘</button>
         </div>
-        <button class="settings-entry" title="设置" @click="router.push('/settings')">⚙️ 设置</button>
+
+        <div class="top-actions">
+          <button class="pill-btn" :title="isFullscreen ? '退出全屏' : '全屏投屏'" @click="toggleFullscreen">
+            {{ isFullscreen ? '退出全屏' : '⛶ 全屏' }}
+          </button>
+          <button
+            class="pill-btn"
+            :disabled="drawStore.isDrawing"
+            :title="drawStore.isDrawing ? '抽奖进行中，结束后再修改设置' : '打开设置'"
+            @click="router.push('/settings')"
+          >
+            ⚙ 设置
+          </button>
+        </div>
       </header>
 
-      <main v-if="mode === 'wheel'" class="playing">
+      <main v-if="mode === 'wheel'" class="playing wheel-mode">
         <LuckyWheel />
       </main>
 
-      <!-- 待机：只留一个开始按钮 -->
-      <main v-else-if="drawStore.phase === 'idle'" class="idle">
-        <div class="eyebrow">LUCKY DRAW · GRAND STAGE</div>
-        <h1 class="stage-title">{{ settingsStore.settings.activityName || '年会抽奖' }}</h1>
-        <p class="stage-sub">
-          {{ participantStore.items.length }} 位参与者 · {{ prizeStore.sorted.length }} 个奖项按排名依次抽取
-        </p>
-        <button class="start-btn" :disabled="!!precheck" @click="start">
-          <span class="start-glow"></span>
-          开始抽奖
-        </button>
-        <p v-if="precheck" class="error-text">{{ precheck }}</p>
-        <p v-else class="hint">按 Space 也可开始 · 每个奖项抽完暂停，主持人按「继续抽奖」控场</p>
-      </main>
+      <IdleHero
+        v-else-if="drawStore.phase === 'idle'"
+        :activity-name="settingsStore.settings.activityName"
+        :participant-count="participantStore.items.length"
+        :prize-count="prizeStore.sorted.length"
+        :precheck="precheck"
+        @start="start"
+      />
 
-      <!-- 圈内碰撞 / 逐个揭晓 -->
       <main v-else-if="active" class="playing">
         <OrbStage
           :prize="drawStore.currentPrize"
@@ -115,17 +165,28 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
           :prize-index="currentIndex"
           :prize-total="prizeStore.sorted.length"
         />
-        <button
-          v-if="drawStore.phase === 'paused'"
-          class="btn btn-primary"
-          @click="drawStore.continueDraw()"
-        >
-          继续抽奖
-        </button>
+
+        <div class="host-dock">
+          <Transition name="dock" mode="out-in">
+            <button
+              v-if="drawStore.phase === 'paused'"
+              key="continue"
+              class="continue-pill"
+              @click="onMainAction"
+            >
+              <span class="continue-label">{{ drawStore.pauseKind === 'prize' && isLastPrize ? '查看中奖名单' : '继续抽奖' }}</span>
+              <small class="continue-sub">{{ continueHint }}</small>
+            </button>
+            <div v-else key="rolling" class="rolling-pill">
+              <i class="live-dot"></i>
+              <span v-if="drawStore.phase === 'rolling'">正在圈内碰撞抽取「{{ drawStore.currentPrize?.name }}」…</span>
+              <span v-else>正在揭晓第 {{ drawStore.revealedCount }} 位幸运儿…</span>
+            </div>
+          </Transition>
+        </div>
       </main>
 
-      <!-- 全部结束：按奖项排名的中奖名单 -->
-      <main v-else-if="drawStore.phase === 'finished'" class="finished">
+      <main v-else class="finished">
         <FinalBoard @restart="drawStore.clearRun()" />
       </main>
     </div>
@@ -140,116 +201,120 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  padding: 22px 32px 32px;
+  padding: 20px 34px 26px;
 }
-.stage-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.stage-top {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 16px;
+}
+.brand-block { display: flex; flex-direction: column; gap: 2px; }
+.brand-title { font-size: 1.05rem; font-weight: 800; letter-spacing: 0.06em; }
+.brand-sub { font-family: var(--font-number); font-size: 0.62rem; letter-spacing: 0.22em; color: var(--color-text-muted); }
+.top-actions { justify-self: end; display: flex; align-items: center; gap: 10px; }
+.pill-btn {
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+  background: color-mix(in oklch, var(--color-surface), transparent 35%);
+  backdrop-filter: blur(10px);
+  color: var(--color-text-muted);
+  font-size: 0.84rem;
+  transition: transform var(--anim-duration-fast), color var(--anim-duration-fast), border-color var(--anim-duration-fast);
+}
+.pill-btn:hover:not(:disabled) { color: var(--color-text); border-color: var(--color-accent); transform: translateY(-1px); }
+.pill-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+
 .mode-switch {
   display: inline-flex;
   padding: 4px;
   border-radius: 999px;
   border: 1px solid var(--color-border);
-  background: color-mix(in oklch, var(--color-surface), transparent 25%);
-  backdrop-filter: blur(10px);
+  background: color-mix(in oklch, var(--color-surface), transparent 30%);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 4px 24px rgb(0 0 0 / 12%);
 }
 .mode-switch button {
   border: 0;
   background: transparent;
   color: var(--color-text-muted);
-  padding: 7px 20px;
+  padding: 8px 22px;
   border-radius: 999px;
   font-size: 0.88rem;
   font-weight: 700;
+  letter-spacing: 0.06em;
   transition: background var(--anim-duration-fast), color var(--anim-duration-fast);
 }
 .mode-switch button.active {
-  background: color-mix(in oklch, var(--color-accent), transparent 78%);
-  color: var(--color-accent);
-}
-.mode-switch button:disabled { opacity: 0.45; cursor: not-allowed; }
-.brand-name { font-size: 0.9rem; letter-spacing: 0.12em; color: var(--color-text-muted); }
-.settings-entry {
-  padding: 8px 16px;
-  border-radius: 999px;
-  border: 1px solid var(--color-border);
-  background: color-mix(in oklch, var(--color-surface), transparent 30%);
-  color: var(--color-text-muted);
-  font-size: 0.85rem;
-  transition: transform var(--anim-duration-fast), color var(--anim-duration-fast);
-}
-.settings-entry:hover { transform: translateY(-1px); color: var(--color-text); }
-
-.idle {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  gap: 18px;
-}
-.eyebrow {
-  font-family: var(--font-number);
-  font-size: 0.8rem;
-  letter-spacing: 0.4em;
-  color: var(--color-accent);
-}
-.stage-title {
-  font-size: var(--stage-title-size);
-  font-weight: 900;
-  letter-spacing: 0.06em;
-  line-height: 1.15;
-  text-shadow: var(--glow);
-}
-.stage-sub { color: var(--color-text-muted); font-size: 1.05rem; letter-spacing: 0.06em; }
-.start-btn {
-  position: relative;
-  margin-top: 24px;
-  padding: 20px 76px;
-  border: 1px solid color-mix(in oklch, var(--color-accent), transparent 20%);
-  border-radius: 999px;
-  background: linear-gradient(135deg, var(--color-primary), color-mix(in oklch, var(--color-primary), var(--color-accent) 55%));
+  background: linear-gradient(135deg, var(--color-primary), color-mix(in oklch, var(--color-primary), var(--color-accent) 50%));
   color: #fff;
-  font-size: 1.4rem;
-  font-weight: 800;
-  letter-spacing: 0.2em;
-  box-shadow: var(--glow);
-  overflow: hidden;
-  transition: transform var(--anim-duration-fast), opacity var(--anim-duration-fast);
+  box-shadow: 0 2px 14px color-mix(in oklch, var(--color-accent), transparent 55%);
 }
-.start-btn:hover:not(:disabled) { transform: scale(1.04); }
-.start-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-.start-glow {
-  position: absolute;
-  inset: -40%;
-  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 25%), transparent);
-  animation: sheen 3.2s ease-in-out infinite;
-}
-.hint { font-size: 0.8rem; color: var(--color-text-muted); }
-.error-text { color: var(--color-danger); font-size: 0.9rem; max-width: 600px; }
+.mode-switch button:disabled { opacity: 0.6; cursor: not-allowed; }
 
 .playing {
   flex: 1;
-  width: min(1300px, 100%);
+  width: 100%;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 18px;
+  gap: 12px;
+  padding-top: 12px;
 }
-.prize-banner { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; justify-content: center; }
-.step-tag {
-  font-family: var(--font-number);
-  font-size: 0.78rem;
-  letter-spacing: 0.12em;
-  color: var(--color-accent);
-  padding: 4px 12px;
-  border: 1px solid var(--lane-border);
+.wheel-mode { padding-top: 22px; }
+.host-dock { display: flex; justify-content: center; min-height: 76px; align-items: center; }
+.continue-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 12px 48px;
   border-radius: 999px;
+  border: 1.5px solid color-mix(in oklch, var(--color-accent), white 20%);
+  background: linear-gradient(135deg, var(--color-primary), color-mix(in oklch, var(--color-primary), var(--color-accent) 55%));
+  color: #fff;
+  box-shadow:
+    0 0 0 5px color-mix(in oklch, var(--color-accent), transparent 88%),
+    var(--glow);
+  animation: dock-breathe 2.2s ease-in-out infinite;
+  transition: transform var(--anim-duration-fast);
 }
-.prize-title { font-size: clamp(1.8rem, 4vw, 3.2rem); font-weight: 900; letter-spacing: 0.08em; }
-.prize-desc { color: var(--color-text-muted); }
-.count-tag { font-size: 0.86rem; color: var(--color-accent); }
+.continue-pill:hover { transform: scale(1.04); }
+.continue-label { font-size: 1.3rem; font-weight: 900; letter-spacing: 0.2em; text-indent: 0.2em; }
+.continue-sub { font-size: 0.74rem; opacity: 0.92; letter-spacing: 0.04em; font-weight: 500; }
+.rolling-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 34px;
+  border-radius: 999px;
+  border: 1px solid var(--lane-border);
+  background: color-mix(in oklch, var(--color-surface), transparent 20%);
+  backdrop-filter: blur(14px);
+  box-shadow: var(--glow);
+  font-size: 1.02rem;
+  letter-spacing: 0.12em;
+}
+.live-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--color-accent);
+  box-shadow: 0 0 12px var(--color-accent);
+  animation: dot-pulse 1s ease-in-out infinite;
+}
+.dock-enter-active, .dock-leave-active { transition: opacity 180ms ease, transform 180ms ease; }
+.dock-enter-from, .dock-leave-to { opacity: 0; transform: translateY(8px); }
 .finished { flex: 1; display: grid; place-items: center; }
-@keyframes sheen { from { transform: translateX(-80%); } to { transform: translateX(80%); } }
+@keyframes dot-pulse { 50% { opacity: 0.35; transform: scale(0.8); } }
+@keyframes dock-breathe {
+  0%, 100% { box-shadow: 0 0 0 5px color-mix(in oklch, var(--color-accent), transparent 88%), var(--glow); }
+  50% { box-shadow: 0 0 0 10px color-mix(in oklch, var(--color-accent), transparent 82%), var(--glow); }
+}
+@media (max-width: 960px) {
+  .stage-top { grid-template-columns: 1fr auto; }
+  .mode-switch { order: 3; grid-column: 1 / -1; justify-self: center; }
+  .brand-sub { display: none; }
+}
 </style>
