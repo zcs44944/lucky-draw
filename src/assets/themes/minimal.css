@@ -1,0 +1,16 @@
+[data-theme='minimal'] {
+  --color-primary: oklch(22% 0.005 260);
+  --color-primary-hover: color-mix(in oklch, var(--color-primary), white 18%);
+  --color-accent: oklch(62% 0.005 260);
+  --color-bg: oklch(96% 0.003 260);
+  --color-surface: oklch(99% 0.002 260);
+  --color-surface-2: oklch(93% 0.003 260);
+  --color-text: oklch(18% 0.005 260);
+  --color-text-muted: oklch(45% 0.005 260);
+  --color-border: color-mix(in oklch, var(--color-text), transparent 86%);
+  --particle-density: 8;
+}
+[data-theme='minimal'] .btn-primary,
+[data-theme='minimal'] .nav a.router-link-active {
+  color: #fff;
+}
