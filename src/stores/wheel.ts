@@ -142,6 +142,14 @@ export const useWheelStore = defineStore('wheel', () => {
     saveHistory()
   }
 
+  /** 一键清除全部本地数据后同步清空内存，不向 localStorage 写回默认值 */
+  function resetMemory(): void {
+    gifts.value = []
+    history.value = []
+    settings.value = { ...DEFAULT_WHEEL_SETTINGS }
+    loaded.value = true
+  }
+
   return {
     gifts,
     history,
@@ -158,5 +166,6 @@ export const useWheelStore = defineStore('wheel', () => {
     clearHistory,
     resetStockAndHistory,
     clearAll,
+    resetMemory,
   }
 })

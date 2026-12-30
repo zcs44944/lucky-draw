@@ -80,10 +80,13 @@ function addNewGiftWithEmoji(emoji: string) {
           <strong>保留「谢谢参与」格</strong>
           <p class="muted">开启后额外多 1 格谢谢参与（只占 1 格，不稀释太多中奖机会）</p>
         </div>
-        <label class="switch">
-          <input type="checkbox" :checked="store.settings.showThanks" @change="store.updateSettings({ showThanks: ($event.target as HTMLInputElement).checked })" />
-          <span>{{ store.settings.showThanks ? '开' : '关' }}</span>
-        </label>
+        <div class="switch-side">
+          <span class="switch-state">{{ store.settings.showThanks ? '开' : '关' }}</span>
+          <label class="pretty-switch">
+            <input type="checkbox" :checked="store.settings.showThanks" @change="store.updateSettings({ showThanks: ($event.target as HTMLInputElement).checked })" />
+            <span class="track"></span>
+          </label>
+        </div>
       </div>
 
       <div class="switch-row">
@@ -91,10 +94,13 @@ function addNewGiftWithEmoji(emoji: string) {
           <strong>记录上台抽奖人姓名</strong>
           <p class="muted">开启后转盘下方可输入同事名字（或随机请一位），抽完记成「谁中了什么」方便发奖</p>
         </div>
-        <label class="switch">
-          <input type="checkbox" :checked="store.settings.recordPlayer" @change="store.updateSettings({ recordPlayer: ($event.target as HTMLInputElement).checked })" />
-          <span>{{ store.settings.recordPlayer ? '开' : '关' }}</span>
-        </label>
+        <div class="switch-side">
+          <span class="switch-state">{{ store.settings.recordPlayer ? '开' : '关' }}</span>
+          <label class="pretty-switch">
+            <input type="checkbox" :checked="store.settings.recordPlayer" @change="store.updateSettings({ recordPlayer: ($event.target as HTMLInputElement).checked })" />
+            <span class="track"></span>
+          </label>
+        </div>
       </div>
 
       <div class="spin-time">
@@ -136,18 +142,18 @@ function addNewGiftWithEmoji(emoji: string) {
 .gift-row { display: grid; grid-template-columns: 64px 1fr 120px 80px 64px; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--color-border); }
 .gift-row:last-child { border-bottom: 0; }
 .gift-row.header { padding: 9px 12px; font-size: 0.78rem; background: var(--color-surface-2); }
-.emoji-input { text-align: center; font-size: 1.2rem; }
+.emoji-input { text-align: center; font-size: 1.2rem; font-family: 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', sans-serif; }
 .stock { font-weight: 700; font-size: 0.86rem; color: var(--color-accent); }
 .stock.zero { color: var(--color-danger); }
 .btn.sm { padding: 6px 10px; font-size: 0.8rem; }
 .empty-text { padding: 16px; text-align: center; font-size: 0.86rem; }
 .emoji-presets { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 12px; font-size: 0.8rem; }
-.emoji-btn { width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--color-border); background: var(--color-bg); font-size: 1.15rem; transition: transform 120ms ease; }
+.emoji-btn { width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--color-border); background: var(--color-bg); font-family: 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', sans-serif; font-size: 1.15rem; transition: transform 120ms ease; }
 .emoji-btn:hover { transform: scale(1.12); border-color: var(--color-accent); }
 .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--color-border); }
 .switch-row p { font-size: 0.78rem; margin-top: 2px; }
-.switch { display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 700; font-size: 0.85rem; }
-.switch input { width: 18px; height: 18px; accent-color: var(--color-accent); }
+.switch-side { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.switch-state { font-size: 0.86rem; font-weight: 700; min-width: 18px; text-align: right; color: var(--color-text-muted); }
 .spin-time { margin: 14px 0; }
 .field { display: flex; flex-direction: column; gap: 6px; max-width: 220px; font-size: 0.8rem; color: var(--color-text-muted); }
 </style>

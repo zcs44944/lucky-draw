@@ -11,6 +11,7 @@ import { useDrawHistoryStore } from '@/stores/drawHistory'
 import { useAdminLogStore } from '@/stores/adminLog'
 import { useSettingsStore } from '@/stores/settings'
 import { useDrawStore } from '@/stores/draw'
+import { useWheelStore } from '@/stores/wheel'
 import { useAudio } from '@/composables/useAudio'
 
 export interface ClearResult {
@@ -52,7 +53,8 @@ export async function clearAllData(): Promise<ClearResult> {
   useAdminLogStore().reset()
   useSettingsStore().reset()
   useDrawStore().reset()
-  document.documentElement.setAttribute('data-theme', 'festive')
+  useWheelStore().resetMemory()
+  document.documentElement.setAttribute('data-theme', useSettingsStore().settings.theme)
   document.documentElement.style.removeProperty('--color-primary')
 
   return result

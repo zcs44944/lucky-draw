@@ -32,17 +32,20 @@ async function removeMp3() {
   <section class="panel">
     <div class="panel-head">
       <div>
-        <h2>5. 配音</h2>
+        <h2>MP3 配音</h2>
         <p class="muted">可上传 mp3 作为抽奖背景配音；未上传时使用内置合成音效</p>
       </div>
-      <label class="switch">
-        <input
-          type="checkbox"
-          :checked="settingsStore.settings.audioEnabled"
-          @change="settingsStore.update({ audioEnabled: ($event.target as HTMLInputElement).checked })"
-        />
-        <span>声音 {{ settingsStore.settings.audioEnabled ? '开' : '关' }}</span>
-      </label>
+      <div class="switch-wrap">
+        <span class="muted">{{ settingsStore.settings.audioEnabled ? '开' : '关' }}</span>
+        <label class="pretty-switch">
+          <input
+            type="checkbox"
+            :checked="settingsStore.settings.audioEnabled"
+            @change="settingsStore.update({ audioEnabled: ($event.target as HTMLInputElement).checked })"
+          />
+          <span class="track"></span>
+        </label>
+      </div>
     </div>
 
     <div class="row">
@@ -57,6 +60,5 @@ async function removeMp3() {
 </template>
 
 <style scoped>
-.switch { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.85rem; font-weight: 700; }
-.switch input { width: 18px; height: 18px; accent-color: var(--color-accent); }
+.switch-wrap { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; font-weight: 700; }
 </style>

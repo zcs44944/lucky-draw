@@ -69,11 +69,14 @@ function confirmFile() {
   toast.push(`导入完成，新增 ${added} 人`)
 }
 
+const clearConfirmOpen = ref(false)
 function clearAll() {
-  if (window.confirm(`确定清空全部 ${store.items.length} 位参与者吗？`)) {
-    store.clear()
-    toast.push('已清空名单')
-  }
+  clearConfirmOpen.value = true
+}
+function confirmClear() {
+  store.clear()
+  clearConfirmOpen.value = false
+  toast.push('已清空名单')
 }
 </script>
 
@@ -117,6 +120,14 @@ function clearAll() {
       <p v-if="filtered.length === 0" class="muted" style="padding: 12px">暂无人员</p>
       <p v-if="filtered.length > 200" class="muted" style="padding: 8px">仅展示前 200 人，搜索可定位其他人</p>
     </div>
+
+    <ModalDialog :open="clearConfirmOpen" title="清空全部人员名单" width="420px" @close="clearConfirmOpen = false">
+      <p>确定删除当前全部 <strong>{{ store.items.length }}</strong> 位参与者吗？奖项与其他配置不受影响。</p>
+      <template #footer>
+        <button class="btn" @click="clearConfirmOpen = false">取消</button>
+        <button class="btn btn-danger" @click="confirmClear">确认清空</button>
+      </template>
+    </ModalDialog>
 
     <ModalDialog :open="previewOpen" :title="`导入预览 · ${fileName}`" width="620px" @close="previewOpen = false">
       <template v-if="preview">

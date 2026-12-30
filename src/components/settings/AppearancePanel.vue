@@ -37,8 +37,8 @@ async function onLogo(e: Event) {
   <section class="panel">
     <div class="panel-head">
       <div>
-        <h2>4. 外观与配音</h2>
-        <p class="muted">三套完全不同的大屏风格，可上传活动 Logo 与 MP3 配音</p>
+        <h2>外观与主题</h2>
+        <p class="muted">三套完全不同的舞台背景与光效风格，可上传活动 Logo</p>
       </div>
     </div>
 
@@ -60,7 +60,10 @@ async function onLogo(e: Event) {
       >
         <span class="thumb">
           <span class="thumb-title">{{ t.icon }} {{ t.label }}</span>
-          <span class="thumb-lanes"><i></i><i></i><i></i><i></i></span>
+          <span class="thumb-scene">
+            <i class="mini-orb"><b></b><b></b><b></b><b></b><b></b></i>
+            <i class="mini-arc"></i>
+          </span>
         </span>
         <strong>{{ t.label }}</strong>
         <small class="muted">{{ t.desc }}</small>
@@ -106,8 +109,28 @@ async function onLogo(e: Event) {
 .preview-festive .thumb { background: radial-gradient(circle at 50% 10%, #991b1b, #450a0a); color: #fde68a; }
 .preview-minimal .thumb { background: linear-gradient(160deg, #ffffff, #e2e8f0); color: #1e293b; }
 .thumb-title { font-size: 0.78rem; font-weight: 700; }
-.thumb-lanes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
-.thumb-lanes i { display: block; height: 30px; border-radius: 4px; background: currentColor; opacity: 0.25; }
+.thumb-scene { position: relative; height: 48px; display: flex; align-items: center; justify-content: center; }
+.mini-orb {
+  position: relative;
+  width: 42px; height: 42px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  box-shadow: 0 0 12px currentColor;
+}
+.mini-orb b { position: absolute; width: 5px; height: 5px; border-radius: 99px; background: currentColor; }
+.mini-orb b:nth-child(1) { left: 10px; top: 10px; }
+.mini-orb b:nth-child(2) { left: 24px; top: 14px; }
+.mini-orb b:nth-child(3) { left: 14px; top: 26px; }
+.mini-orb b:nth-child(4) { left: 27px; top: 27px; }
+.mini-orb b:nth-child(5) { left: 20px; top: 20px; }
+.mini-arc {
+  position: absolute;
+  bottom: -8px;
+  width: 120px; height: 24px;
+  border-radius: 50% 50% 0 0;
+  border-top: 2px solid currentColor;
+  opacity: 0.7;
+}
 .theme-card strong { font-size: 0.9rem; }
 .theme-card small { font-size: 0.75rem; }
 </style>
