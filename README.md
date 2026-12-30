@@ -105,7 +105,14 @@ pnpm build        # 构建产物到 dist/
 
 ### 离线使用
 
-下载 Release 中的 `lucky-draw-offline.zip`，解压后参考 `docs/打开方式.txt`：
+下载 [v1.0.0 Release](https://github.com/zcs44944/lucky-draw/releases/tag/v1.0.0) 中的离线包，或自行打包：
+
+```bash
+pnpm build
+# 将 dist/ 与 docs/打开方式.txt 打包为 lucky-draw-offline.zip
+```
+
+解压后参考 `docs/打开方式.txt`：
 
 ```bash
 npx serve dist
