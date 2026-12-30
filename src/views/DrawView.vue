@@ -2,8 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import StageBackdrop from '@/components/stage/StageBackdrop.vue'
-import NameLanes from '@/components/stage/NameLanes.vue'
-import WinnerReveal from '@/components/stage/WinnerReveal.vue'
+import OrbStage from '@/components/stage/OrbStage.vue'
 import FinalBoard from '@/components/stage/FinalBoard.vue'
 import { useDrawStore } from '@/stores/draw'
 import { usePrizeStore } from '@/stores/prize'
@@ -90,20 +89,16 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         <p v-else class="hint">按 Space 也可开始 · 每个奖项抽完暂停，主持人按「继续抽奖」控场</p>
       </main>
 
-      <!-- 滚动 / 逐个揭晓 -->
+      <!-- 圈内碰撞 / 逐个揭晓 -->
       <main v-else-if="active" class="playing">
-        <div class="prize-banner">
-          <span class="step-tag">第 {{ currentIndex + 1 }} / {{ prizeStore.sorted.length }} 项</span>
-          <span class="prize-title">{{ drawStore.currentPrize?.name }}</span>
-          <span v-if="drawStore.currentPrize?.description" class="prize-desc">{{ drawStore.currentPrize.description }}</span>
-          <span class="count-tag">抽取 {{ drawStore.currentPrize?.count ?? 0 }} 名</span>
-        </div>
-
-        <NameLanes :names="drawStore.rollingPool.map((p) => p.name)" :frozen="drawStore.phase !== 'rolling'" />
-        <WinnerReveal
+        <OrbStage
           :prize="drawStore.currentPrize"
+          :pool="drawStore.rollingPool"
           :result="drawStore.currentResult"
           :revealed="drawStore.revealedCount"
+          :phase="drawStore.phase"
+          :prize-index="currentIndex"
+          :prize-total="prizeStore.sorted.length"
         />
         <button
           v-if="drawStore.phase === 'paused'"
