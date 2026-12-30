@@ -45,29 +45,44 @@ export function seedDemoIfRequested(): void {
   const preview = params.get('preview')
   if (!preview) return
   const drawStore = useDrawStore()
-  const names = participantStore.items.map((p) => p.name)
-  drawStore.rollingNames = names.slice(0, 8)
   const firstPrize = prizeStore.sorted[0]
-  if (!firstPrize) return
-  drawStore.currentPrize = firstPrize
+  const secondPrize = prizeStore.sorted[1] ?? firstPrize
+  const targetPrize = preview === 'pause-prize' ? firstPrize : secondPrize
+  if (!targetPrize) return
+  drawStore.currentPrize = targetPrize
+  drawStore.rollingPool = participantStore.items.filter(
+    (p) => p.name && !drawStore.runResults.some((r) => r.winners.some((w) => w.id === p.id)),
+  )
+
+  const makeResult = (prize: NonNullable<typeof targetPrize>, offset: number) => ({
+    prizeId: prize.id,
+    prizeName: prize.name,
+    winners: drawStore.rollingPool
+      .slice(offset, offset + prize.count)
+      .map((p) => ({ ...p, isFixed: false })),
+    timestamp: Date.now(),
+  })
 
   if (preview === 'rolling') {
     drawStore.phase = 'rolling'
-  } else if (preview === 'reveal') {
-    const result = {
-      prizeId: firstPrize.id,
-      prizeName: firstPrize.name,
-      winners: participantStore.items.slice(0, firstPrize.count).map((p) => ({ ...p, isFixed: false })),
-      timestamp: Date.now(),
-    }
+  } else if (preview === 'reveal' || preview === 'pause-winner') {
+    const result = makeResult(targetPrize, 0)
+    drawStore.currentResult = result
+    drawStore.revealedCount = preview === 'reveal' ? result.winners.length : 1
+    drawStore.phase = preview === 'pause-winner' ? 'paused' : 'revealing'
+    drawStore.pauseKind = preview === 'pause-winner' ? 'winner' : null
+  } else if (preview === 'pause-prize') {
+    const result = makeResult(targetPrize, 0)
     drawStore.currentResult = result
     drawStore.revealedCount = result.winners.length
-    drawStore.phase = 'revealing'
+    drawStore.runResults = [result]
+    drawStore.phase = 'paused'
+    drawStore.pauseKind = 'prize'
   } else if (preview === 'final') {
     drawStore.runResults = prizeStore.sorted.map((prize, idx) => ({
       prizeId: prize.id,
       prizeName: prize.name,
-      winners: participantStore.items.slice(idx * 2, idx * 2 + prize.count).map((p) => ({ ...p, isFixed: false })),
+      winners: participantStore.items.slice(idx * 3, idx * 3 + prize.count).map((p) => ({ ...p, isFixed: false })),
       timestamp: Date.now(),
     }))
     drawStore.phase = 'finished'

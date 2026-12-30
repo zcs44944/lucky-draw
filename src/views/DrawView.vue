@@ -21,7 +21,9 @@ const toast = useToast()
 const audio = useAudio()
 const errorText = ref('')
 
-const active = computed(() => drawStore.phase === 'rolling' || drawStore.phase === 'revealing' || drawStore.phase === 'gap')
+const active = computed(() =>
+  ['rolling', 'revealing', 'paused'].includes(drawStore.phase),
+)
 const currentIndex = computed(() =>
   Math.max(0, prizeStore.sorted.findIndex((p) => p.id === drawStore.currentPrize?.id)),
 )
@@ -49,9 +51,14 @@ async function start() {
 function onKeydown(e: KeyboardEvent) {
   const target = e.target as HTMLElement | null
   if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return
-  if (e.code === 'Space' && !drawStore.isDrawing && drawStore.phase !== 'finished') {
-    e.preventDefault()
-    void start()
+  if (e.code === 'Space') {
+    if (drawStore.phase === 'paused') {
+      e.preventDefault()
+      drawStore.continueDraw()
+    } else if (!drawStore.isDrawing && drawStore.phase !== 'finished') {
+      e.preventDefault()
+      void start()
+    }
   }
 }
 onMounted(() => window.addEventListener('keydown', onKeydown))
@@ -80,7 +87,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
           开始抽奖
         </button>
         <p v-if="precheck" class="error-text">{{ precheck }}</p>
-        <p v-else class="hint">按 Space 也可开始 · 全部奖项自动连抽</p>
+        <p v-else class="hint">按 Space 也可开始 · 每个奖项抽完暂停，主持人按「继续抽奖」控场</p>
       </main>
 
       <!-- 滚动 / 逐个揭晓 -->
@@ -92,12 +99,19 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
           <span class="count-tag">抽取 {{ drawStore.currentPrize?.count ?? 0 }} 名</span>
         </div>
 
-        <NameLanes :names="drawStore.rollingNames" :frozen="drawStore.phase !== 'rolling'" />
+        <NameLanes :names="drawStore.rollingPool.map((p) => p.name)" :frozen="drawStore.phase !== 'rolling'" />
         <WinnerReveal
           :prize="drawStore.currentPrize"
           :result="drawStore.currentResult"
           :revealed="drawStore.revealedCount"
         />
+        <button
+          v-if="drawStore.phase === 'paused'"
+          class="btn btn-primary"
+          @click="drawStore.continueDraw()"
+        >
+          继续抽奖
+        </button>
       </main>
 
       <!-- 全部结束：按奖项排名的中奖名单 -->

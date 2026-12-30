@@ -55,6 +55,7 @@ export const settingsSchema = z.object({
   rollingDurationMs: z.number().min(300).max(20000),
   revealIntervalMs: z.number().min(100).max(10000),
   prizeGapMs: z.number().min(0).max(10000),
+  pauseBetweenWinners: z.boolean().default(true),
 })
 
 export const exportConfigSchema = z.object({
@@ -81,6 +82,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   rollingDurationMs: 2400,
   revealIntervalMs: 1100,
   prizeGapMs: 900,
+  pauseBetweenWinners: true,
 }
 
 export function formatZodError(error: z.ZodError): string {
@@ -91,27 +93,32 @@ export function formatZodError(error: z.ZodError): string {
   return `数据校验失败 → ${issues.slice(0, 5).join('；')}`
 }
 
-/** 兼容旧版配置升级到 v2，避免用户旧数据直接报错 */
+/** 兼容旧版配置升级：缺失字段一律回落到默认值，合法自定义值（节奏、开关、主题）不丢失 */
 export function migrateSettings(raw: unknown): AppSettings {
   const parsed = settingsSchema.safeParse(raw)
   if (parsed.success) return parsed.data as AppSettings
   if (typeof raw !== 'object' || raw === null) return { ...DEFAULT_SETTINGS, fixedMap: {} }
   const old = raw as Record<string, unknown>
   const fixedMap =
-    typeof old.fixedMap === 'object' && old.fixedMap !== null
-      ? stringArrayMap.safeParse(old.fixedMap).success
-        ? (old.fixedMap as Record<string, string[]>)
-        : {}
+    typeof old.fixedMap === 'object' &&
+    old.fixedMap !== null &&
+    stringArrayMap.safeParse(old.fixedMap).success
+      ? (old.fixedMap as Record<string, string[]>)
       : {}
-  return {
+  const merged: Record<string, unknown> = {
     ...DEFAULT_SETTINGS,
-    activityName: typeof old.activityName === 'string' ? old.activityName : DEFAULT_SETTINGS.activityName,
-    theme: old.theme === 'festive' || old.theme === 'minimal' || old.theme === 'tech' ? old.theme : 'tech',
-    logoKey: typeof old.logoKey === 'string' ? old.logoKey : undefined,
-    noRepeat: typeof old.globalNoRepeat === 'boolean' ? old.globalNoRepeat : true,
-    enableFixed: typeof old.enableAdmin === 'boolean' ? old.enableAdmin : false,
+    ...old,
     fixedMap,
   }
+  // 兼容更早版本字段命名
+  if (typeof old.noRepeat !== 'boolean' && typeof old.globalNoRepeat === 'boolean') {
+    merged.noRepeat = old.globalNoRepeat
+  }
+  if (typeof old.enableFixed !== 'boolean' && typeof old.enableAdmin === 'boolean') {
+    merged.enableFixed = old.enableAdmin
+  }
+  const upgraded = settingsSchema.safeParse(merged)
+  return upgraded.success ? (upgraded.data as AppSettings) : { ...DEFAULT_SETTINGS, fixedMap: {} }
 }
 
 export function parseExportConfig(input: unknown) {

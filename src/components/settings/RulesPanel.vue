@@ -29,9 +29,8 @@ const fixedRows = computed(() =>
 const estimateSeconds = computed(() => {
   const totalWinners = prizeStore.sorted.reduce((sum, p) => sum + p.count, 0)
   const s = settingsStore.settings
-  return Math.round(
-    (totalWinners * s.revealIntervalMs + prizeStore.sorted.length * (s.rollingDurationMs + s.prizeGapMs)) / 1000,
-  )
+  const autoRevealMs = s.pauseBetweenWinners ? 0 : totalWinners * s.revealIntervalMs
+  return Math.round((autoRevealMs + prizeStore.sorted.length * s.rollingDurationMs) / 1000)
 })
 
 function update(patch: Record<string, unknown>) {
@@ -60,7 +59,7 @@ function removeFixed(pid: string, id: string) {
   logStore.record('removeFixed', pid, [id])
 }
 
-function numberInput(key: 'rollingDurationMs' | 'revealIntervalMs' | 'prizeGapMs', e: Event) {
+function numberInput(key: 'rollingDurationMs' | 'revealIntervalMs', e: Event) {
   const seconds = Number((e.target as HTMLInputElement).value)
   if (!Number.isFinite(seconds) || seconds < 0) return
   update({ [key]: Math.round(seconds * 1000) })
@@ -72,7 +71,7 @@ function numberInput(key: 'rollingDurationMs' | 'revealIntervalMs' | 'prizeGapMs
     <div class="panel-head">
       <div>
         <h2>3. 抽奖规则</h2>
-        <p class="muted">只保留最常用的开关，全部奖项会自动按排名依次抽取</p>
+        <p class="muted">奖项按排名依次抽取，每个奖项抽完都会停下来等主持人按「继续抽奖」</p>
       </div>
     </div>
 
@@ -106,6 +105,23 @@ function numberInput(key: 'rollingDurationMs' | 'revealIntervalMs' | 'prizeGapMs
       </label>
     </div>
 
+    <div class="switch-row">
+      <div>
+        <strong>多人中奖时，每出一个都等我按继续</strong>
+        <p class="muted">
+          开：同一奖项内每弹出一位中奖者就暂停，主持人控场更有悬念；关：同一奖项内按设定间隔自动接连弹出（奖项之间仍会暂停）
+        </p>
+      </div>
+      <label class="switch">
+        <input
+          type="checkbox"
+          :checked="settingsStore.settings.pauseBetweenWinners"
+          @change="update({ pauseBetweenWinners: ($event.target as HTMLInputElement).checked })"
+        />
+        <span>{{ settingsStore.settings.pauseBetweenWinners ? '开' : '关' }}</span>
+      </label>
+    </div>
+
     <div v-if="settingsStore.settings.enableFixed" class="fixed-box">
       <div class="row">
         <select v-model="personId" class="select" style="max-width: 220px">
@@ -131,10 +147,10 @@ function numberInput(key: 'rollingDurationMs' | 'revealIntervalMs' | 'prizeGapMs
       </p>
     </div>
 
-    <h3 style="margin-top: 22px; font-size: 0.96rem">抽奖节奏（提前把握活动时间）</h3>
+    <h3 style="margin-top: 22px; font-size: 0.96rem">抽奖节奏</h3>
     <div class="timing-grid">
       <label class="field">
-        <span>名字滚动时长（秒）</span>
+        <span>圈内名字碰撞滚动时长（秒）</span>
         <input
           class="input"
           type="number"
@@ -146,31 +162,22 @@ function numberInput(key: 'rollingDurationMs' | 'revealIntervalMs' | 'prizeGapMs
         />
       </label>
       <label class="field">
-        <span>每位中奖者出现间隔（秒）</span>
+        <span>自动接连弹出时的间隔（秒）</span>
         <input
           class="input"
           type="number"
           min="0.2"
           max="10"
           step="0.1"
+          :disabled="settingsStore.settings.pauseBetweenWinners"
           :value="settingsStore.settings.revealIntervalMs / 1000"
           @input="numberInput('revealIntervalMs', $event)"
         />
       </label>
-      <label class="field">
-        <span>每个奖项之间停顿（秒）</span>
-        <input
-          class="input"
-          type="number"
-          min="0"
-          max="10"
-          step="0.5"
-          :value="settingsStore.settings.prizeGapMs / 1000"
-          @input="numberInput('prizeGapMs', $event)"
-        />
-      </label>
     </div>
-    <p class="estimate">预计整场抽奖约 <strong>{{ Math.ceil(estimateSeconds / 60) }}</strong> 分钟（{{ estimateSeconds }} 秒）</p>
+    <p class="estimate">
+      纯滚动{{ settingsStore.settings.pauseBetweenWinners ? '' : '与自动弹出' }}耗时约 {{ estimateSeconds }} 秒；暂停期间由主持人自由控场，不占固定时长。
+    </p>
   </section>
 </template>
 

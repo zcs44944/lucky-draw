@@ -62,8 +62,10 @@ export interface AppSettings {
   rollingDurationMs: number
   /** 每位中奖者逐个揭晓的间隔（毫秒） */
   revealIntervalMs: number
-  /** 每个奖项之间的停顿（毫秒） */
+  /** 旧配置保留字段（毫秒）；v3 起奖项之间固定等待主持人按「继续抽奖」 */
   prizeGapMs: number
+  /** 开：同一奖项内每弹出一位中奖者都暂停等待「继续抽奖」；关：按间隔自动接连弹出 */
+  pauseBetweenWinners: boolean
 }
 
 export interface Snapshot {
