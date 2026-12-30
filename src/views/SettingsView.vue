@@ -3,6 +3,8 @@ import ThemeBrandPanel from '@/components/settings/ThemeBrandPanel.vue'
 import AudioPanel from '@/components/settings/AudioPanel.vue'
 import ImportExportPanel from '@/components/common/ImportExportPanel.vue'
 import DataManagementPanel from '@/components/settings/DataManagementPanel.vue'
+// 移除定向配置能力时，删除此行与下方组件即可（连同 src/components/admin/ 整个目录）
+import AdminEntrySetting from '@/components/admin/AdminEntrySetting.vue'
 </script>
 
 <template>
@@ -13,6 +15,7 @@ import DataManagementPanel from '@/components/settings/DataManagementPanel.vue'
       <AudioPanel />
       <ImportExportPanel />
       <DataManagementPanel />
+      <AdminEntrySetting />
     </div>
   </div>
 </template>
