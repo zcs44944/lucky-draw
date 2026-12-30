@@ -5,6 +5,9 @@ import { useBootstrap } from '@/composables/useBootstrap'
 import { useToast } from '@/composables/useToast'
 import { useTheme } from '@/composables/useTheme'
 import { useSettingsStore } from '@/stores/settings'
+import { usePwa } from '@/composables/usePwa'
+
+const { needRefresh, refresh } = usePwa()
 
 const route = useRoute()
 const router = useRouter()
@@ -55,6 +58,10 @@ function onLogoTap() {
     </header>
 
     <main>
+      <div v-if="needRefresh" class="card version-banner">
+        <span>🆕 新版本已就绪，点击刷新以更新离线缓存。</span>
+        <button class="btn btn-primary" @click="refresh">点击刷新</button>
+      </div>
       <div v-if="versionOutdated" class="card version-banner">
         <span>配置版本过旧，可选择重置或忽略继续。</span>
         <div class="row">

@@ -1,0 +1,16 @@
+LuckyDraw 离线包使用说明
+========================
+
+推荐方式（任意静态服务器）：
+
+1. 解压 lucky-draw-offline.zip，进入 dist 目录
+2. 执行：npx serve dist
+   或：python -m http.server 3000
+3. 浏览器打开终端显示的地址（如 http://localhost:3000）
+
+注意事项：
+- 直接双击 index.html 可能受浏览器本地文件 CORS 与自动播放策略限制，部分资源与音频无法正常工作。
+- PWA 安装与 Service Worker 离线缓存仅在 HTTPS 或 localhost 下生效；
+  用局域网 IP（如 http://192.168.x.x:3000）打开时抽奖功能正常，但无法安装为 PWA。
+- 所有名单与配置都保存在当前浏览器的本地存储与 IndexedDB 中，不会上传服务器；
+  更换浏览器或清除站点数据会导致本地记录丢失，请提前导出配置 JSON 备份。
