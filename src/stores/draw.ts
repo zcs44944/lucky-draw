@@ -37,12 +37,17 @@ export const useDrawStore = defineStore('draw', () => {
     return source.filter((p) => !wonIds.has(p.id))
   }
 
-  async function animateRoll(pool: readonly Participant[], durationMs = ROLL_DURATION_MS): Promise<void> {
+  async function animateRoll(
+    pool: readonly Participant[],
+    durationMs = ROLL_DURATION_MS,
+    onTick?: () => void,
+  ): Promise<void> {
     phase.value = 'rolling'
     rollingText.value = pool.length > 0 ? pool[randomInt(pool.length)].name : '...'
     await new Promise<void>((resolve) => {
       const timer = window.setInterval(() => {
         if (pool.length > 0) rollingText.value = pool[randomInt(pool.length)].name
+        onTick?.()
       }, ROLL_INTERVAL_MS)
       window.setTimeout(() => {
         window.clearInterval(timer)
@@ -69,7 +74,7 @@ export const useDrawStore = defineStore('draw', () => {
     return null
   }
 
-  async function executeDraw(prize: Prize): Promise<DrawResult> {
+  async function executeDraw(prize: Prize, onTick?: () => void): Promise<DrawResult> {
     const validationError = validate(prize)
     if (validationError) {
       errorMessage.value = validationError
@@ -81,7 +86,7 @@ export const useDrawStore = defineStore('draw', () => {
     const result = drawOnePrize(pool, prize, settingsStore.settings)
     isDrawing.value = true
     try {
-      await animateRoll(pool)
+      await animateRoll(pool, ROLL_DURATION_MS, onTick)
       currentResult.value = result
       phase.value = 'revealed'
       historyStore.add(result, prize, settingsStore.settings.activityName)

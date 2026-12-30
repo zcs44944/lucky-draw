@@ -7,6 +7,7 @@ import { useParticipantStore } from '@/stores/participant'
 import { useDrawHistoryStore, historyId } from '@/stores/drawHistory'
 import { useSettingsStore } from '@/stores/settings'
 import { useToast } from '@/composables/useToast'
+import { useAudio } from '@/composables/useAudio'
 import ParticleBurst from '@/components/draw/ParticleBurst.vue'
 import WinnerBoard from '@/components/draw/WinnerBoard.vue'
 
@@ -16,6 +17,7 @@ const participantStore = useParticipantStore()
 const historyStore = useDrawHistoryStore()
 const settingsStore = useSettingsStore()
 const toast = useToast()
+const audio = useAudio()
 
 const selectedPrizeId = ref<string>('')
 const bigScreen = ref(false)
@@ -40,7 +42,9 @@ async function startDraw() {
   if (!activePrize.value || drawStore.isDrawing) return
   try {
     drawStore.clearCurrent()
-    await drawStore.executeDraw(activePrize.value)
+    audio.startBgm()
+    await drawStore.executeDraw(activePrize.value, () => void audio.playTick())
+    void audio.playWin()
     if (drawStore.revealMode === 'sequential') boardRef.value?.revealNext()
   } catch (error) {
     toast.error(error instanceof Error ? error.message : '抽奖失败')

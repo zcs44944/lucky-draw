@@ -1,22 +1,49 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { useRoute } from 'vue-router'
+import { computed, onMounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useBootstrap } from '@/composables/useBootstrap'
 import { useToast } from '@/composables/useToast'
+import { useTheme } from '@/composables/useTheme'
+import { useSettingsStore } from '@/stores/settings'
 
 const route = useRoute()
+const router = useRouter()
 const showChrome = computed(() => route.name !== 'admin')
 const { messages } = useToast()
 const { versionOutdated, resetVersion, ignoreVersion } = useBootstrap()
+const settingsStore = useSettingsStore()
+const theme = useTheme()
+const logoUrl = ref<string | null>(null)
+let tapCount = 0
+let tapTimer = 0
+
+onMounted(async () => {
+  theme.applyTheme()
+  logoUrl.value = await theme.getLogoUrl()
+})
+
+function onLogoTap() {
+  if (!settingsStore.settings.enableLogoTapEntry) return
+  tapCount++
+  window.clearTimeout(tapTimer)
+  tapTimer = window.setTimeout(() => (tapCount = 0), 1500)
+  if (tapCount >= 5) {
+    tapCount = 0
+    void router.push('/admin')
+  }
+}
 </script>
 
 <template>
   <div class="app-shell">
     <header v-if="showChrome" class="topbar">
       <div class="brand">
-        <div class="brand-logo" aria-hidden="true">🎉</div>
+        <div class="brand-logo" aria-hidden="true" @click="onLogoTap">
+          <img v-if="logoUrl" :src="logoUrl" alt="Logo" />
+          <template v-else>🎉</template>
+        </div>
         <div>
-          <div class="brand-title">LuckyDraw · 年会抽奖</div>
+          <div class="brand-title">{{ settingsStore.settings.activityName || 'LuckyDraw · 年会抽奖' }}</div>
           <div class="brand-sub">Local First · Auditable</div>
         </div>
       </div>
@@ -55,6 +82,7 @@ const { versionOutdated, resetVersion, ignoreVersion } = useBootstrap()
 </template>
 
 <style scoped>
+.brand-logo img { width: 100%; height: 100%; object-fit: cover; border-radius: 12px; }
 .version-banner {
   margin-bottom: 14px;
   display: flex;
