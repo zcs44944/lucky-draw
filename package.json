@@ -5,6 +5,7 @@
   "type": "module",
   "description": "Zero-backend, local-first, auditable annual meeting lucky draw tool",
   "license": "MIT",
+  "author": "LuckyDraw Contributors",
   "scripts": {
     "dev": "vite",
     "build": "vue-tsc --noEmit && vite build",
