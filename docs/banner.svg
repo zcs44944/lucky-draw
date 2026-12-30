@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 260" width="1200" height="260">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1b1014"/>
+      <stop offset="0.55" stop-color="#4a1218"/>
+      <stop offset="1" stop-color="#1b1014"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#fde68a"/>
+      <stop offset="0.5" stop-color="#f59e0b"/>
+      <stop offset="1" stop-color="#fde68a"/>
+    </linearGradient>
+    <radialGradient id="glow"><stop stop-color="#f59e0b" stop-opacity="0.28"/><stop offset="1" stop-color="#f59e0b" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="1200" height="260" rx="24" fill="url(#bg)"/>
+  <ellipse cx="220" cy="130" rx="280" ry="180" fill="url(#glow)"/>
+  <g opacity="0.18" stroke="#fde68a" fill="none" stroke-width="1">
+    <circle cx="1050" cy="50" r="70"/><circle cx="1050" cy="50" r="110"/><circle cx="1050" cy="210" r="90"/>
+  </g>
+  <text x="600" y="112" text-anchor="middle" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="62" font-weight="800" fill="url(#gold)">🎉 LuckyDraw 🎉</text>
+  <text x="600" y="168" text-anchor="middle" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="24" font-weight="600" fill="#fef3c7">零后端 · 本地优先 · 透明可审计的年会 / 活动抽奖工具</text>
+  <text x="600" y="212" text-anchor="middle" font-family="system-ui,sans-serif" font-size="16" letter-spacing="3" fill="#e7c99b">CRYPTO RANDOM · PWA OFFLINE · GITHUB PAGES · MIT</text>
+</svg>

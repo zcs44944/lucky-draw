@@ -1,3 +1,4 @@
+import { nextTick } from 'vue'
 import { createRouter, createWebHashHistory } from 'vue-router'
 import DrawView from '@/views/DrawView.vue'
 import ManageView from '@/views/ManageView.vue'
@@ -14,14 +15,32 @@ const router = createRouter({
   ],
 })
 
-// 视图切换使用 View Transitions API，不支持时自动降级
-router.beforeEach((to) => {
-  const title = String(to.meta.title ?? '抽奖')
-  if (!document.startViewTransition) return true
-  document.startViewTransition(() => {
-    document.title = `LuckyDraw · ${title}`
+/** 视图切换用 View Transitions API，不支持时自动降级为淡入过渡 */
+router.beforeEach((to, from) => {
+  document.title = `LuckyDraw · ${String(to.meta.title ?? '抽奖')}`
+  // 首次加载不触发 View Transition，避免初始快照蒙层
+  if (!from.name) return true
+  const startViewTransition = document.startViewTransition
+  if (!startViewTransition) return true
+  return new Promise<void>((resolve) => {
+    const transition = startViewTransition.call(document, () => {
+      return new Promise<void>((resolveDom) => {
+        let settled = false
+        const finish = () => {
+          if (settled) return
+          settled = true
+          stop()
+          nextTick(() => {
+            resolve()
+            resolveDom()
+          })
+        }
+        const stop = router.afterEach(finish)
+        window.setTimeout(finish, 400)
+      })
+    })
+    void transition.finished.catch(() => undefined)
   })
-  return true
 })
 
 export default router
