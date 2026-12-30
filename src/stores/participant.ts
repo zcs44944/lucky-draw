@@ -10,10 +10,10 @@ export function makeId(prefix = 'id'): string {
   return `${prefix}-${Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')}`
 }
 
-/** 批量粘贴清洗：换行 / 逗号 / 顿号分隔，自动去空白与去重 */
+/** 批量粘贴清洗：换行 / 空格 / 逗号 / 顿号 / 分号 / 制表符分隔，自动去重 */
 export function parseBatchNames(raw: string): string[] {
   const parts = raw
-    .split(/[\n\r,，、;；]+/)
+    .split(/[\n\r,，、;；\t]+/)
     .map((s) => s.trim().replace(/\s+/g, ' '))
     .filter(Boolean)
   return [...new Set(parts)]
@@ -23,8 +23,7 @@ export const useParticipantStore = defineStore('participant', () => {
   const items = ref<Participant[]>([])
 
   function load(): void {
-    const data = getLocal('participants', z.array(participantSchema))
-    items.value = data ?? []
+    items.value = getLocal('participants', z.array(participantSchema)) ?? []
   }
 
   function save(): void {
@@ -40,7 +39,6 @@ export const useParticipantStore = defineStore('participant', () => {
       name,
       ...(raw.department?.trim() ? { department: raw.department.trim() } : {}),
       ...(raw.employeeId?.trim() ? { employeeId: raw.employeeId.trim() } : {}),
-      ...(typeof raw.weight === 'number' && raw.weight > 0 ? { weight: raw.weight } : {}),
     }
     items.value.push(person)
     save()

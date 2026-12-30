@@ -1,35 +1,58 @@
+import * as XLSX from 'xlsx'
 import { z } from 'zod'
-import { formatZodError, parseExportConfig } from '@/utils/validator'
+import { formatZodError, migrateSettings, parseExportConfig } from '@/utils/validator'
 import { toCsv } from '@/utils/csv'
-import { downloadText, safeFilename } from '@/utils/export'
+import { downloadBlob, downloadText, safeFilename } from '@/utils/export'
 import { useParticipantStore } from '@/stores/participant'
 import { usePrizeStore } from '@/stores/prize'
 import { useSettingsStore } from '@/stores/settings'
 import { useDrawHistoryStore } from '@/stores/drawHistory'
 import type { ExportConfig } from '@/types'
 
-export function buildWinnersCsv(): string {
+function winnerRows(): Array<Array<string | number>> {
   const history = useDrawHistoryStore().items
-  const activityName = useSettingsStore().settings.activityName
-  return toCsv([
-    ['活动名称', '奖项', '奖品', '姓名', '部门', '工号', '时间', 'isFixed'],
-    ...history.flatMap((entry) =>
-      entry.winners.map((w) => [
-        entry.activityName || activityName,
+  const orderedPrizes = usePrizeStore().sorted
+  // 按奖项排名依次排列，同奖项内按中奖顺序
+  const sortedEntries = [...history].sort((a, b) => {
+    const ai = orderedPrizes.findIndex((p) => p.id === a.prizeId)
+    const bi = orderedPrizes.findIndex((p) => p.id === b.prizeId)
+    return (ai < 0 ? 999 : ai) - (bi < 0 ? 999 : bi) || a.timestamp - b.timestamp
+  })
+  return [
+    ['奖项排名', '奖项', '奖品', '姓名', '部门', '工号', '时间', '是否内定'],
+    ...sortedEntries.flatMap((entry) => {
+      const rank = orderedPrizes.findIndex((p) => p.id === entry.prizeId) + 1
+      return entry.winners.map((w) => [
+        rank || '',
         entry.prizeName,
         entry.prizeDescription,
         w.name,
         w.department ?? '',
         w.employeeId ?? '',
         new Date(entry.timestamp).toLocaleString('zh-CN', { hour12: false }),
-        w.isFixed ? 'true' : 'false',
-      ]),
-    ),
-  ])
+        w.isFixed ? '是' : '否',
+      ])
+    }),
+  ]
 }
 
+/** 导出电子表格 .xlsx（按奖项排名依次排列） */
+export function exportWinnersXlsx(): void {
+  const rows = winnerRows()
+  const sheet = XLSX.utils.aoa_to_sheet(rows)
+  sheet['!cols'] = [{ wch: 10 }, { wch: 14 }, { wch: 20 }, { wch: 14 }, { wch: 14 }, { wch: 12 }, { wch: 20 }, { wch: 10 }]
+  const book = XLSX.utils.book_new()
+  XLSX.utils.book_append_sheet(book, sheet, '中奖名单')
+  const out = XLSX.write(book, { bookType: 'xlsx', type: 'array' }) as ArrayBuffer
+  downloadBlob(
+    new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
+    `${safeFilename(useSettingsStore().settings.activityName)}-中奖名单.xlsx`,
+  )
+}
+
+/** 导出 CSV（带 BOM，兼容 Excel） */
 export function exportWinnersCsv(): void {
-  downloadText(buildWinnersCsv(), `${safeFilename(useSettingsStore().settings.activityName)}-中奖名单.csv`, 'text/csv;charset=utf-8')
+  downloadText(toCsv(winnerRows()), `${safeFilename(useSettingsStore().settings.activityName)}-中奖名单.csv`, 'text/csv;charset=utf-8')
 }
 
 export function buildConfigJson(): string {
@@ -45,7 +68,6 @@ export function exportConfigJson(): void {
   downloadText(buildConfigJson(), `${safeFilename(useSettingsStore().settings.activityName)}-配置备份.json`, 'application/json;charset=utf-8')
 }
 
-/** 配置 JSON 导入：先过 Zod，失败给出字段级提示，不静默吞掉 */
 export function importConfigJson(text: string): void {
   let raw: unknown
   try {
@@ -55,7 +77,8 @@ export function importConfigJson(text: string): void {
   }
   let config: ExportConfig
   try {
-    config = parseExportConfig(raw)
+    config = parseExportConfig(raw) as ExportConfig
+    config.settings = migrateSettings(config.settings)
   } catch (error) {
     throw new Error(error instanceof z.ZodError ? formatZodError(error) : String(error))
   }

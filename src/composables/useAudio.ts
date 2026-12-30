@@ -1,20 +1,11 @@
 import { useSettingsStore } from '@/stores/settings'
-import { ASSETS_DB, idbGet, idbPut } from '@/composables/useStorage'
+import { ASSETS_DB, idbDelete, idbGet, idbPut } from '@/composables/useStorage'
 import { makeId } from '@/stores/participant'
 import { useToast } from '@/composables/useToast'
 
-export type AudioKind = 'scrollTick' | 'winChime' | 'bgm'
-
-const CUSTOM_KEYS: Record<AudioKind, string> = {
-  scrollTick: 'luckydraw:audio:scrollTick',
-  winChime: 'luckydraw:audio:winChime',
-  bgm: 'luckydraw:audio:bgm',
-}
-
 let ctx: AudioContext | null = null
-let bgmTimer: number | null = null
-const activeUrls = new Set<string>()
-const customPlayers = new Map<AudioKind, HTMLAudioElement>()
+let customPlayer: HTMLAudioElement | null = null
+let activeUrl: string | null = null
 
 function getContext(): AudioContext | null {
   if (typeof AudioContext === 'undefined') return null
@@ -23,145 +14,103 @@ function getContext(): AudioContext | null {
   return ctx
 }
 
-function tone(freq: number, duration: number, volume: number, type: OscillatorType = 'sine'): void {
+function tone(freq: number, duration: number, type: OscillatorType = 'sine'): void {
   const audioCtx = getContext()
-  if (!audioCtx || volume <= 0) return
+  if (!audioCtx) return
   const osc = audioCtx.createOscillator()
   const gain = audioCtx.createGain()
   osc.type = type
   osc.frequency.value = freq
-  gain.gain.setValueAtTime(Math.max(0.0001, volume * 0.18), audioCtx.currentTime)
+  gain.gain.setValueAtTime(0.12, audioCtx.currentTime)
   gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration)
   osc.connect(gain).connect(audioCtx.destination)
   osc.start()
   osc.stop(audioCtx.currentTime + duration)
 }
 
-/** 默认音效全部由 Web Audio 程序合成，无版权风险 */
+/** 音效：支持上传自定义 MP3 作为抽奖配音，未上传时使用 Web Audio 程序合成音效（无版权风险） */
 export function useAudio() {
   const settingsStore = useSettingsStore()
   const toast = useToast()
 
-  function enabled(kind: AudioKind): boolean {
-    const key = `luckydraw:audio:enabled:${kind}`
-    const raw = localStorage.getItem(key)
-    return settingsStore.settings.musicEnabled && (raw === null ? true : raw === 'true')
-  }
-
-  function setKindEnabled(kind: AudioKind, value: boolean): void {
-    localStorage.setItem(`luckydraw:audio:enabled:${kind}`, String(value))
-    if (kind === 'bgm' && !value) stopBgm()
-  }
-
-  async function playCustom(kind: AudioKind, loop = false): Promise<boolean> {
-    const key = localStorage.getItem(CUSTOM_KEYS[kind])
-    if (!key) return false
+  async function startCustom(): Promise<boolean> {
+    const key = settingsStore.settings.customAudioKey
+    if (!key || !settingsStore.settings.audioEnabled) return false
     try {
       const blob = await idbGet<Blob>(ASSETS_DB, key)
       if (!blob) return false
-      const player = customPlayers.get(kind)
-      if (player && !loop) {
-        player.currentTime = 0
-        await player.play()
-        return true
-      }
-      const url = URL.createObjectURL(blob)
-      activeUrls.add(url)
-      const audio = new Audio(url)
-      audio.loop = loop
-      audio.volume = kind === 'bgm' ? settingsStore.settings.bgmVolume : settingsStore.settings.effectVolume
-      customPlayers.set(kind, audio)
-      await audio.play()
+      stopCustom()
+      activeUrl = URL.createObjectURL(blob)
+      customPlayer = new Audio(activeUrl)
+      customPlayer.loop = true
+      customPlayer.volume = 0.7
+      await customPlayer.play()
       return true
     } catch {
-      toast.push('点击开启声音', 'info', 2500)
-      return true
+      toast.push('点击页面任意位置以开启声音', 'info', 3000)
+      return false
     }
   }
 
-  async function playTick(): Promise<void> {
-    if (!enabled('scrollTick')) return
-    if (await playCustom('scrollTick')) return
-    try {
-      tone(520, 0.06, settingsStore.settings.effectVolume, 'triangle')
-    } catch {
-      toast.push('点击开启声音', 'info', 2500)
+  function stopCustom(): void {
+    if (customPlayer) {
+      customPlayer.pause()
+      customPlayer.src = ''
+      customPlayer = null
+    }
+    if (activeUrl) {
+      URL.revokeObjectURL(activeUrl)
+      activeUrl = null
     }
   }
 
-  async function playWin(): Promise<void> {
-    if (!enabled('winChime')) return
-    if (await playCustom('winChime')) return
+  function playTick(): void {
+    if (!settingsStore.settings.audioEnabled || settingsStore.settings.customAudioKey) return
     try {
-      ;[523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
-        window.setTimeout(() => tone(freq, 0.32, settingsStore.settings.effectVolume, 'sine'), i * 110)
+      tone(620, 0.05, 'triangle')
+    } catch {
+      // 自动播放被拦截时静默降级
+    }
+  }
+
+  function playWin(): void {
+    if (!settingsStore.settings.audioEnabled || settingsStore.settings.customAudioKey) return
+    try {
+      ;[523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+        window.setTimeout(() => tone(f, 0.35, 'sine'), i * 110)
       })
     } catch {
-      toast.push('点击开启声音', 'info', 2500)
+      // 忽略
     }
   }
 
-  function startBgm(): void {
-    if (!enabled('bgm') || bgmTimer !== null) return
-    void (async () => {
-      if (await playCustom('bgm', true)) return
-      const notes = [261.63, 329.63, 392.0, 523.25]
-      let step = 0
-      bgmTimer = window.setInterval(() => {
-        tone(notes[step++ % notes.length], 0.45, settingsStore.settings.bgmVolume * 0.5, 'sine')
-      }, 900)
-    })()
-  }
-
-  function stopBgm(): void {
-    if (bgmTimer !== null) {
-      window.clearInterval(bgmTimer)
-      bgmTimer = null
+  async function uploadMp3(file: File): Promise<void> {
+    if (!/\.mp3$/i.test(file.name) && file.type !== 'audio/mpeg' && file.type !== 'audio/mp3') {
+      throw new Error('只支持上传 mp3 文件')
     }
-    const player = customPlayers.get('bgm')
-    if (player) {
-      player.pause()
-      player.currentTime = 0
-    }
-  }
-
-  async function uploadCustom(kind: AudioKind, file: File): Promise<void> {
-    const valid = ['audio/mpeg', 'audio/mp3', 'audio/wav', 'audio/x-wav', 'audio/mp4', 'audio/x-m4a']
-    if (!valid.includes(file.type) && !/\.(mp3|wav|m4a)$/i.test(file.name)) {
-      throw new Error('仅支持 mp3 / wav / m4a 格式')
-    }
-    if (file.size > 5 * 1024 * 1024) throw new Error('音频文件不能超过 5MB')
-    stopBgm()
-    customPlayers.get(kind)?.pause()
-    const key = makeId('audio')
+    if (file.size > 5 * 1024 * 1024) throw new Error('MP3 文件不能超过 5MB')
+    const key = makeId('mp3')
     await idbPut(ASSETS_DB, key, file)
-    localStorage.setItem(CUSTOM_KEYS[kind], key)
+    const old = settingsStore.settings.customAudioKey
+    settingsStore.update({ customAudioKey: key, audioEnabled: true })
+    if (old) await idbDelete(ASSETS_DB, old).catch(() => undefined)
+    await startCustom()
   }
 
-  function clearCustom(kind: AudioKind): void {
-    const key = localStorage.getItem(CUSTOM_KEYS[kind])
-    localStorage.removeItem(CUSTOM_KEYS[kind])
-    if (key) void idbGet(ASSETS_DB, key).then(() => undefined).catch(() => undefined)
-    customPlayers.get(kind)?.pause()
-    customPlayers.delete(kind)
-    stopBgm()
+  async function clearMp3(): Promise<void> {
+    const key = settingsStore.settings.customAudioKey
+    settingsStore.update({ customAudioKey: undefined })
+    if (key) await idbDelete(ASSETS_DB, key).catch(() => undefined)
+    stopCustom()
   }
 
-  /** 一键清除数据时调用：停止播放、释放 Audio 与 objectURL */
   function dispose(): void {
-    stopBgm()
-    for (const player of customPlayers.values()) {
-      player.pause()
-      player.src = ''
-    }
-    customPlayers.clear()
-    for (const url of activeUrls) URL.revokeObjectURL(url)
-    activeUrls.clear()
+    stopCustom()
     if (ctx) {
       void ctx.close().catch(() => undefined)
       ctx = null
     }
   }
 
-  return { enabled, setKindEnabled, playTick, playWin, startBgm, stopBgm, uploadCustom, clearCustom, dispose }
+  return { startCustom, stopCustom, playTick, playWin, uploadMp3, clearMp3, dispose }
 }

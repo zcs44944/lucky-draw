@@ -1,25 +1,23 @@
-/** 参与者；weight 仅有效正数生效，undefined / 0 / 负数等价权重 1 */
+/** 参与者 */
 export interface Participant {
   id: string
   name: string
   department?: string
   employeeId?: string
-  weight?: number
 }
 
-/** 单次抽奖结果中的中奖人，isFixed 为该次抽奖当时的快照标记 */
+/** 中奖人是抽奖当时的快照，isFixed 标记是否来自内定名单；历史不可回溯 */
 export interface Winner extends Participant {
   isFixed: boolean
 }
 
+/** 奖项按 order 排名，依次抽取 */
 export interface Prize {
   id: string
   name: string
   description: string
   count: number
   order: number
-  /** 单奖项不重复中奖，优先级高于全局 globalNoRepeat */
-  noRepeat: boolean
 }
 
 export interface DrawResult {
@@ -34,37 +32,38 @@ export interface HistoryEntry extends DrawResult {
   activityName: string
 }
 
-export type AdminAction = 'addFixed' | 'removeFixed' | 'addExclude' | 'removeExclude'
+export type AdminAction = 'addFixed' | 'removeFixed'
 
 export interface AdminLog {
   id: string
   action: AdminAction
-  prizeKey?: string // prizeId | 'global'
+  prizeKey?: string // prizeId
   participantIds: string[]
   time: number
 }
 
-export type ThemeName = 'festive' | 'tech' | 'minimal'
+export type ThemeName = 'tech' | 'festive' | 'minimal'
 
 export interface AppSettings {
   activityName: string
   logoKey?: string
   theme: ThemeName
-  musicEnabled: boolean
-  bgmVolume: number
-  effectVolume: number
-  globalNoRepeat: boolean
-
-  /** 默认 false；定向配置模块总开关 */
-  enableAdmin: boolean
-  /** 默认空；仅简易入口校验，非安全机制 */
-  adminSecret: string
-  /** Logo 连点 5 次入口，默认 false */
-  enableLogoTapEntry: boolean
+  /** 抽奖音效与配音总开关 */
+  audioEnabled: boolean
+  /** 自定义 MP3 在 IndexedDB 中的 key */
+  customAudioKey?: string
+  /** 开：每人最多中奖一次；关：纯看运气，可重复中奖 */
+  noRepeat: boolean
+  /** 内定（必抽人员）总开关，默认关闭 */
+  enableFixed: boolean
+  /** 奖项 ID -> 必抽人员 ID 列表 */
   fixedMap: Record<string, string[]>
-  excludeMap: Record<string, string[]>
-
-  weightedMode: boolean
+  /** 名字滚动时长（毫秒） */
+  rollingDurationMs: number
+  /** 每位中奖者逐个揭晓的间隔（毫秒） */
+  revealIntervalMs: number
+  /** 每个奖项之间的停顿（毫秒） */
+  prizeGapMs: number
 }
 
 export interface Snapshot {
@@ -80,5 +79,3 @@ export interface ExportConfig {
   prizes: Prize[]
   settings: AppSettings
 }
-
-export type RevealMode = 'sequential' | 'simultaneous'

@@ -10,7 +10,6 @@ const prizeListSchema = z.array(prizeSchema)
 
 export const usePrizeStore = defineStore('prize', () => {
   const items = ref<Prize[]>([])
-
   const sorted = computed(() => [...items.value].sort((a, b) => a.order - b.order))
 
   function load(): void {
@@ -28,7 +27,6 @@ export const usePrizeStore = defineStore('prize', () => {
       description: input.description.trim(),
       count: Math.max(1, Math.floor(input.count)),
       order: input.order ?? items.value.length,
-      noRepeat: input.noRepeat,
     }
     items.value.push(prize)
     normalizeOrder()
@@ -50,7 +48,7 @@ export const usePrizeStore = defineStore('prize', () => {
     save()
   }
 
-  /** 拖拽排序：把 fromId 移动到 toId 位置 */
+  /** 调整排名：先上移 / 下移或拖拽排序 */
   function reorder(fromId: string, toId: string): void {
     const list = sorted.value
     const from = list.findIndex((p) => p.id === fromId)
@@ -61,6 +59,14 @@ export const usePrizeStore = defineStore('prize', () => {
     list.forEach((p, index) => (p.order = index))
     items.value = list
     save()
+  }
+
+  function move(id: string, delta: -1 | 1): void {
+    const list = sorted.value
+    const index = list.findIndex((p) => p.id === id)
+    const target = index + delta
+    if (index < 0 || target < 0 || target >= list.length) return
+    reorder(id, list[target].id)
   }
 
   function normalizeOrder(): void {
@@ -77,5 +83,5 @@ export const usePrizeStore = defineStore('prize', () => {
     items.value = []
   }
 
-  return { items, sorted, load, save, add, update, remove, reorder, replaceAll, reset }
+  return { items, sorted, load, save, add, update, remove, reorder, move, replaceAll, reset }
 })

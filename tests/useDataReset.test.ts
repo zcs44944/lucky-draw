@@ -42,7 +42,7 @@ describe('clearAllData', () => {
     localStorage.setItem('luckydraw:version', '1')
     useParticipantStore().add({ name: '张三' })
     useParticipantStore().add({ name: '李四' })
-    usePrizeStore().add({ name: '一等奖', description: '奖品', count: 1, noRepeat: true })
+    usePrizeStore().add({ name: '一等奖', description: '奖品', count: 1 })
     useDrawHistoryStore().items.push({
       prizeId: 'x',
       prizeName: '一等奖',

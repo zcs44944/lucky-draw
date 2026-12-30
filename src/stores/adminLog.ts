@@ -6,10 +6,7 @@ import { adminLogSchema } from '@/utils/validator'
 import { z } from 'zod'
 import { makeId } from '@/stores/participant'
 
-/**
- * 审计日志：只记录名单变更（fixedMap / excludeMap），不记录开关与密钥变更。
- * 仅保存在本地浏览器，无签名、无防篡改机制，不构成强证据。
- */
+/** 内定名单变更日志：仅存本地自查，无防篡改，不构成强证据 */
 export const useAdminLogStore = defineStore('adminLog', () => {
   const items = ref<AdminLog[]>([])
 
@@ -30,7 +27,7 @@ export const useAdminLogStore = defineStore('adminLog', () => {
       participantIds: [...participantIds],
       time: Date.now(),
     })
-    if (items.value.length > 500) items.value = items.value.slice(0, 500)
+    if (items.value.length > 300) items.value = items.value.slice(0, 300)
     save()
   }
 

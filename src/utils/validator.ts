@@ -1,7 +1,7 @@
 import { z } from 'zod'
-import type { AppSettings, ExportConfig, Participant, Prize } from '@/types'
+import type { AppSettings } from '@/types'
 
-export const SCHEMA_VERSION = 1
+export const SCHEMA_VERSION = 2
 export const VERSION_KEY = 'luckydraw:version'
 
 const stringArrayMap = z.record(z.string(), z.array(z.string()))
@@ -11,7 +11,6 @@ export const participantSchema = z.object({
   name: z.string().min(1),
   department: z.string().optional(),
   employeeId: z.string().optional(),
-  weight: z.number().finite().optional(),
 })
 
 export const prizeSchema = z.object({
@@ -20,7 +19,6 @@ export const prizeSchema = z.object({
   description: z.string(),
   count: z.number().int().positive(),
   order: z.number().int().nonnegative(),
-  noRepeat: z.boolean(),
 })
 
 export const winnerSchema = participantSchema.extend({ isFixed: z.boolean() })
@@ -39,7 +37,7 @@ export const historyEntrySchema = drawResultSchema.extend({
 
 export const adminLogSchema = z.object({
   id: z.string().min(1),
-  action: z.enum(['addFixed', 'removeFixed', 'addExclude', 'removeExclude']),
+  action: z.enum(['addFixed', 'removeFixed']),
   prizeKey: z.string().optional(),
   participantIds: z.array(z.string()),
   time: z.number(),
@@ -48,17 +46,15 @@ export const adminLogSchema = z.object({
 export const settingsSchema = z.object({
   activityName: z.string(),
   logoKey: z.string().optional(),
-  theme: z.enum(['festive', 'tech', 'minimal']),
-  musicEnabled: z.boolean(),
-  bgmVolume: z.number().min(0).max(1),
-  effectVolume: z.number().min(0).max(1),
-  globalNoRepeat: z.boolean(),
-  enableAdmin: z.boolean(),
-  adminSecret: z.string(),
-  enableLogoTapEntry: z.boolean(),
+  theme: z.enum(['tech', 'festive', 'minimal']),
+  audioEnabled: z.boolean(),
+  customAudioKey: z.string().optional(),
+  noRepeat: z.boolean(),
+  enableFixed: z.boolean(),
   fixedMap: stringArrayMap,
-  excludeMap: stringArrayMap,
-  weightedMode: z.boolean(),
+  rollingDurationMs: z.number().min(300).max(20000),
+  revealIntervalMs: z.number().min(100).max(10000),
+  prizeGapMs: z.number().min(0).max(10000),
 })
 
 export const exportConfigSchema = z.object({
@@ -77,20 +73,16 @@ export const snapshotSchema = z.object({
 
 export const DEFAULT_SETTINGS: AppSettings = {
   activityName: '2026 年会抽奖',
-  theme: 'festive',
-  musicEnabled: true,
-  bgmVolume: 0.35,
-  effectVolume: 0.6,
-  globalNoRepeat: true,
-  enableAdmin: false,
-  adminSecret: '',
-  enableLogoTapEntry: false,
+  theme: 'tech',
+  audioEnabled: true,
+  noRepeat: true,
+  enableFixed: false,
   fixedMap: {},
-  excludeMap: {},
-  weightedMode: false,
+  rollingDurationMs: 2400,
+  revealIntervalMs: 1100,
+  prizeGapMs: 900,
 }
 
-/** 将 Zod 错误格式化为可读的字段提示 */
 export function formatZodError(error: z.ZodError): string {
   const issues = error.issues.map((issue) => {
     const path = issue.path.length > 0 ? issue.path.join('.') : '根节点'
@@ -99,18 +91,37 @@ export function formatZodError(error: z.ZodError): string {
   return `数据校验失败 → ${issues.slice(0, 5).join('；')}`
 }
 
-export function parseSettings(input: unknown): AppSettings {
-  return settingsSchema.parse(input) as AppSettings
+/** 兼容旧版配置升级到 v2，避免用户旧数据直接报错 */
+export function migrateSettings(raw: unknown): AppSettings {
+  const parsed = settingsSchema.safeParse(raw)
+  if (parsed.success) return parsed.data as AppSettings
+  if (typeof raw !== 'object' || raw === null) return { ...DEFAULT_SETTINGS, fixedMap: {} }
+  const old = raw as Record<string, unknown>
+  const fixedMap =
+    typeof old.fixedMap === 'object' && old.fixedMap !== null
+      ? stringArrayMap.safeParse(old.fixedMap).success
+        ? (old.fixedMap as Record<string, string[]>)
+        : {}
+      : {}
+  return {
+    ...DEFAULT_SETTINGS,
+    activityName: typeof old.activityName === 'string' ? old.activityName : DEFAULT_SETTINGS.activityName,
+    theme: old.theme === 'festive' || old.theme === 'minimal' || old.theme === 'tech' ? old.theme : 'tech',
+    logoKey: typeof old.logoKey === 'string' ? old.logoKey : undefined,
+    noRepeat: typeof old.globalNoRepeat === 'boolean' ? old.globalNoRepeat : true,
+    enableFixed: typeof old.enableAdmin === 'boolean' ? old.enableAdmin : false,
+    fixedMap,
+  }
 }
 
-export function parseExportConfig(input: unknown): ExportConfig {
-  return exportConfigSchema.parse(input) as ExportConfig
+export function parseExportConfig(input: unknown) {
+  return exportConfigSchema.parse(input)
 }
 
-export function parseParticipants(input: unknown): Participant[] {
-  return z.array(participantSchema).parse(input) as Participant[]
+export function parseParticipants(input: unknown) {
+  return z.array(participantSchema).parse(input)
 }
 
-export function parsePrizes(input: unknown): Prize[] {
-  return z.array(prizeSchema).parse(input) as Prize[]
+export function parsePrizes(input: unknown) {
+  return z.array(prizeSchema).parse(input)
 }
