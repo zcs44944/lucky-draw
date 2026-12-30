@@ -14,14 +14,21 @@ const router = useRouter()
 const route = useRoute()
 const drawStore = useDrawStore()
 
-type SettingsTab = 'roster' | 'wheel' | 'general'
+type SettingsTab = 'roster' | 'wheel' | 'appearance' | 'data'
 const initialTab = String(route.query.tab ?? new URLSearchParams(window.location.search).get('tab') ?? '')
-const tab = ref<SettingsTab>(initialTab === 'wheel' || initialTab === 'general' ? initialTab : 'roster')
+const normalizedInitial: SettingsTab =
+  initialTab === 'wheel' || initialTab === 'data'
+    ? initialTab
+    : initialTab === 'general' || initialTab === 'appearance'
+      ? 'appearance'
+      : 'roster'
+const tab = ref<SettingsTab>(normalizedInitial)
 
 const tabs: Array<{ id: SettingsTab; label: string; icon: string }> = [
   { id: 'roster', label: '名单抽奖', icon: '🎯' },
   { id: 'wheel', label: '幸运大转盘', icon: '🎡' },
-  { id: 'general', label: '外观与数据', icon: '✨' },
+  { id: 'appearance', label: '外观与配音', icon: '✨' },
+  { id: 'data', label: '结果与数据', icon: '📊' },
 ]
 </script>
 
@@ -58,9 +65,11 @@ const tabs: Array<{ id: SettingsTab; label: string; icon: string }> = [
       <div v-show="tab === 'wheel'" class="tab-panel">
         <WheelPanel />
       </div>
-      <div v-show="tab === 'general'" class="tab-panel">
+      <div v-show="tab === 'appearance'" class="tab-panel">
         <AppearancePanel />
         <AudioPanel />
+      </div>
+      <div v-show="tab === 'data'" class="tab-panel">
         <DataPanel />
       </div>
     </div>

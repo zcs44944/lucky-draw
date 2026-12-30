@@ -44,6 +44,7 @@
 | 🏮 盛典金红风格（鎏金红礼盒 + 独立舞台光效） | <img src="docs/preview-festive.png" width="480" alt="盛典金红" /> |
 | ◻️ 极简白昼风格 | <img src="docs/preview-minimal.png" width="480" alt="极简白昼" /> |
 | ⚙️ 分组极简设置页（统一开关与弹窗） | <img src="docs/preview-settings.png" width="480" alt="设置页" /> |
+| 📊 「结果与数据」标签（名单与转盘的结果导出、清空分开管理） | <img src="docs/preview-data-settings.png" width="480" alt="结果与数据标签" /> |
 
 </details>
 

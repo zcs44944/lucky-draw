@@ -69,15 +69,6 @@ function confirmFile() {
   toast.push(`导入完成，新增 ${added} 人`)
 }
 
-const clearConfirmOpen = ref(false)
-function clearAll() {
-  clearConfirmOpen.value = true
-}
-function confirmClear() {
-  store.clear()
-  clearConfirmOpen.value = false
-  toast.push('已清空名单')
-}
 </script>
 
 <template>
@@ -85,9 +76,8 @@ function confirmClear() {
     <div class="panel-head">
       <div>
         <h2>1. 人员名单</h2>
-        <p class="muted">共 {{ store.items.length }} 人 · 支持手动输入、粘贴分隔名单、CSV / Excel 导入</p>
+        <p class="muted">共 {{ store.items.length }} 人 · 支持手动输入、粘贴分隔名单、CSV / Excel 导入（批量清空请前往「结果与数据」）</p>
       </div>
-      <button class="btn btn-danger" :disabled="locked || store.items.length === 0" @click="clearAll">清空名单</button>
     </div>
 
     <div class="row">
@@ -120,14 +110,6 @@ function confirmClear() {
       <p v-if="filtered.length === 0" class="muted" style="padding: 12px">暂无人员</p>
       <p v-if="filtered.length > 200" class="muted" style="padding: 8px">仅展示前 200 人，搜索可定位其他人</p>
     </div>
-
-    <ModalDialog :open="clearConfirmOpen" title="清空全部人员名单" width="420px" @close="clearConfirmOpen = false">
-      <p>确定删除当前全部 <strong>{{ store.items.length }}</strong> 位参与者吗？奖项与其他配置不受影响。</p>
-      <template #footer>
-        <button class="btn" @click="clearConfirmOpen = false">取消</button>
-        <button class="btn btn-danger" @click="confirmClear">确认清空</button>
-      </template>
-    </ModalDialog>
 
     <ModalDialog :open="previewOpen" :title="`导入预览 · ${fileName}`" width="620px" @close="previewOpen = false">
       <template v-if="preview">

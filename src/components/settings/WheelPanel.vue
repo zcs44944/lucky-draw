@@ -1,13 +1,9 @@
 <script setup lang="ts">
-import { ref } from 'vue'
 import { useWheelStore } from '@/stores/wheel'
 import { useToast } from '@/composables/useToast'
-import { exportWheelCsv, exportWheelXlsx } from '@/utils/io'
-import ModalDialog from '@/components/common/ModalDialog.vue'
 
 const store = useWheelStore()
 const toast = useToast()
-const confirmReset = ref(false)
 const EMOJI_PRESETS = ['🎧', '📱', '⌚', '💻', '🎁', '🧧', '☕', '🍵', '🍪', '🔋', '🎒', '🧸', '🍀', '💄', '🏆']
 
 function updateTotal(id: string, event: Event) {
@@ -70,7 +66,7 @@ function addNewGiftWithEmoji(emoji: string) {
     <section class="panel">
       <div class="panel-head">
         <div>
-          <h2>转盘规则与领奖记录</h2>
+          <h2>转盘规则</h2>
           <p class="muted">转盘数据完全独立，不占名单抽奖的名额，也不会混进名单中奖榜</p>
         </div>
       </div>
@@ -118,21 +114,8 @@ function addNewGiftWithEmoji(emoji: string) {
         </label>
       </div>
 
-      <div class="row">
-        <button class="btn" @click="store.refillStock(); toast.push('已把所有礼物补满库存')">📦 补满礼物库存</button>
-        <button class="btn btn-primary" :disabled="!store.history.length" @click="exportWheelXlsx(); toast.push('转盘领奖 Excel 已导出')">📊 导出领奖 Excel</button>
-        <button class="btn" :disabled="!store.history.length" @click="exportWheelCsv(); toast.push('转盘领奖 CSV 已导出')">📄 导出 CSV</button>
-        <button class="btn btn-danger" @click="confirmReset = true">重置库存并清空记录</button>
-      </div>
+      <p class="data-tip">领奖记录导出、补满库存、重置库存与清空领奖记录，统一在顶部「结果与数据」标签中管理。</p>
     </section>
-
-    <ModalDialog :open="confirmReset" title="重置转盘库存与记录" width="440px" @close="confirmReset = false">
-      <p>将把所有礼物恢复为满库存，并清空 <strong>{{ store.history.length }}</strong> 条转盘领奖记录（不影响名单抽奖）。确定继续吗？</p>
-      <template #footer>
-        <button class="btn" @click="confirmReset = false">取消</button>
-        <button class="btn btn-danger" @click="store.resetStockAndHistory(); confirmReset = false; toast.push('转盘已恢复初始状态')">确认重置</button>
-      </template>
-    </ModalDialog>
   </div>
 </template>
 
@@ -156,4 +139,5 @@ function addNewGiftWithEmoji(emoji: string) {
 .switch-state { font-size: 0.86rem; font-weight: 700; min-width: 18px; text-align: right; color: var(--color-text-muted); }
 .spin-time { margin: 14px 0; }
 .field { display: flex; flex-direction: column; gap: 6px; max-width: 220px; font-size: 0.8rem; color: var(--color-text-muted); }
+.data-tip { margin-top: 14px; padding: 10px 14px; border-radius: 10px; background: var(--color-surface-2); font-size: 0.8rem; color: var(--color-text-muted); }
 </style>
