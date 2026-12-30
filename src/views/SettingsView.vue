@@ -2,6 +2,7 @@
 import ThemeBrandPanel from '@/components/settings/ThemeBrandPanel.vue'
 import AudioPanel from '@/components/settings/AudioPanel.vue'
 import ImportExportPanel from '@/components/common/ImportExportPanel.vue'
+import DataManagementPanel from '@/components/settings/DataManagementPanel.vue'
 </script>
 
 <template>
@@ -11,6 +12,7 @@ import ImportExportPanel from '@/components/common/ImportExportPanel.vue'
       <ThemeBrandPanel />
       <AudioPanel />
       <ImportExportPanel />
+      <DataManagementPanel />
     </div>
   </div>
 </template>
