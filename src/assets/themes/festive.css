@@ -1,6 +1,23 @@
-/* 喜庆红金：默认主题，变量已在 style.css @layer theme 中定义 */
+/* 🏮 盛典金红：红金光幕 + 舞台聚光 + 典雅衬线标题 */
 [data-theme='festive'] {
-  --color-primary: oklch(58% 0.21 27);
-  --color-accent: oklch(80% 0.16 85);
-  --color-bg: oklch(18% 0.06 25);
+  --color-primary: oklch(56% 0.21 30);
+  --color-primary-hover: color-mix(in oklch, var(--color-primary), white 12%);
+  --color-accent: oklch(84% 0.15 85);
+  --color-bg: oklch(16% 0.075 27);
+  --color-surface: oklch(23% 0.075 30);
+  --color-surface-2: oklch(29% 0.065 32);
+  --color-text: oklch(98% 0.012 85);
+  --color-text-muted: oklch(78% 0.025 80);
+  --color-border: color-mix(in oklch, var(--color-accent), transparent 62%);
+  --color-danger: oklch(64% 0.22 25);
+  --font-display: 'Songti SC', 'STSong', 'SimSun', 'PingFang SC', serif;
+  --font-number: 'Georgia', 'Songti SC', serif;
+  --radius: 18px;
+  --stage-title-size: clamp(2.4rem, 6.5vw, 5.6rem);
+  --lane-bg: linear-gradient(180deg, rgb(253 230 138 / 8%), rgb(185 28 28 / 18%));
+  --lane-border: color-mix(in oklch, var(--color-accent), transparent 45%);
+  --glow: 0 0 48px color-mix(in oklch, var(--color-accent), transparent 40%);
+  --stage-pattern: radial-gradient(circle at 50% 0%, rgb(251 191 36 / 12%), transparent 55%),
+    repeating-linear-gradient(115deg, rgb(253 230 138 / 3%) 0 2px, transparent 2px 26px);
+  --stage-pattern-size: auto;
 }

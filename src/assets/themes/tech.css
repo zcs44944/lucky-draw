@@ -1,12 +1,23 @@
+/* 🌌 星际深空：深空星轨 + 全息霓虹 + 等宽科技字体 */
 [data-theme='tech'] {
-  --color-primary: oklch(58% 0.21 268);
-  --color-primary-hover: color-mix(in oklch, var(--color-primary), black 18%);
-  --color-accent: oklch(78% 0.16 305);
-  --color-bg: oklch(15% 0.045 275);
-  --color-surface: oklch(21% 0.045 275);
-  --color-surface-2: oklch(27% 0.05 275);
-  --color-text: oklch(97% 0.01 275);
-  --color-text-muted: oklch(75% 0.025 275);
-  --color-border: color-mix(in oklch, var(--color-accent), transparent 76%);
-  --particle-density: 32;
+  --color-primary: oklch(62% 0.22 245);
+  --color-primary-hover: color-mix(in oklch, var(--color-primary), white 14%);
+  --color-accent: oklch(82% 0.17 195);
+  --color-bg: oklch(11% 0.035 265);
+  --color-surface: oklch(16% 0.045 265);
+  --color-surface-2: oklch(22% 0.05 265);
+  --color-text: oklch(97% 0.01 230);
+  --color-text-muted: oklch(72% 0.03 235);
+  --color-border: color-mix(in oklch, var(--color-accent), transparent 72%);
+  --color-danger: oklch(65% 0.22 25);
+  --font-display: 'DIN Alternate', 'Bahnschrift', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --font-number: 'JetBrains Mono', 'Consolas', monospace;
+  --radius: 12px;
+  --stage-title-size: clamp(2.2rem, 6vw, 5rem);
+  --lane-bg: color-mix(in oklch, var(--color-primary), transparent 92%);
+  --lane-border: color-mix(in oklch, var(--color-accent), transparent 65%);
+  --glow: 0 0 36px color-mix(in oklch, var(--color-accent), transparent 55%);
+  --stage-pattern: linear-gradient(rgb(34 211 238 / 5%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(34 211 238 / 5%) 1px, transparent 1px);
+  --stage-pattern-size: 44px 44px;
 }
