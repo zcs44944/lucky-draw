@@ -24,7 +24,7 @@ pnpm build
 
 - 提交信息遵循 [Conventional Commits](https://www.conventionalcommits.org/)：`feat:` / `fix:` / `docs:` / `test:` / `chore:` / `ci:`
 - 所有随机源统一 `crypto.getRandomValues`，**禁止 `Math.random()`**
-- `src/utils/drawCore.ts` 保持纯函数，不 import store 或 storage
+- `src/utils/drawCore.ts` 保持纯函数，不 import store 或 storage；不引入权重概念，保持规则简单易懂
 - 任何导入数据先过 Zod Schema 校验，失败给出字段级提示
 - 所有文件与提交中不得出现个人真实姓名、昵称、邮箱或联系方式；统一署名 `LuckyDraw Contributors`
 - 示例数据使用通用假名（张三 / 李四 / 王五 或 Alice / Bob / Carol）

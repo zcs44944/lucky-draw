@@ -1,6 +1,7 @@
 import { useParticipantStore } from '@/stores/participant'
 import { usePrizeStore } from '@/stores/prize'
 import { useSettingsStore } from '@/stores/settings'
+import { useDrawStore } from '@/stores/draw'
 
 const DEMO_NAMES = [
   '张三', '李四', '王五', '赵六', '钱七', '孙八', '周九', '吴十',
@@ -38,5 +39,37 @@ export function seedDemoIfRequested(): void {
   if (theme === 'tech' || theme === 'festive' || theme === 'minimal') {
     settingsStore.update({ theme })
     document.documentElement.setAttribute('data-theme', theme)
+  }
+
+  // 仅用于 ?demo=1 预览不同大屏状态与生成文档截图
+  const preview = params.get('preview')
+  if (!preview) return
+  const drawStore = useDrawStore()
+  const names = participantStore.items.map((p) => p.name)
+  drawStore.rollingNames = names.slice(0, 8)
+  const firstPrize = prizeStore.sorted[0]
+  if (!firstPrize) return
+  drawStore.currentPrize = firstPrize
+
+  if (preview === 'rolling') {
+    drawStore.phase = 'rolling'
+  } else if (preview === 'reveal') {
+    const result = {
+      prizeId: firstPrize.id,
+      prizeName: firstPrize.name,
+      winners: participantStore.items.slice(0, firstPrize.count).map((p) => ({ ...p, isFixed: false })),
+      timestamp: Date.now(),
+    }
+    drawStore.currentResult = result
+    drawStore.revealedCount = result.winners.length
+    drawStore.phase = 'revealing'
+  } else if (preview === 'final') {
+    drawStore.runResults = prizeStore.sorted.map((prize, idx) => ({
+      prizeId: prize.id,
+      prizeName: prize.name,
+      winners: participantStore.items.slice(idx * 2, idx * 2 + prize.count).map((p) => ({ ...p, isFixed: false })),
+      timestamp: Date.now(),
+    }))
+    drawStore.phase = 'finished'
   }
 }

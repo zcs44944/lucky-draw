@@ -4,20 +4,19 @@
 
 # 🎉 LuckyDraw
 
-**零后端 · 本地优先 · 透明可审计的年会/活动抽奖工具**
+**适合公司年会 / 多人活动的大屏抽奖工具：一个按钮开始，全部奖项自动连抽**
 
-开箱即用，所有数据只存在你的浏览器里。
+多列真实名单滚动、逐个揭晓、按奖项排名出总榜；纯前端零后端，所有数据只留在你的浏览器里。
 
 [![MIT License](https://img.shields.io/badge/license-MIT-blue.svg?style=for-the-badge)](LICENSE)
 [![Vue 3.5](https://img.shields.io/badge/Vue-3.5-42b883?style=for-the-badge&logo=vuedotjs&logoColor=white)](https://vuejs.org/)
 [![Vite 6](https://img.shields.io/badge/Vite-6-646cff?style=for-the-badge&logo=vite&logoColor=white)](https://vitejs.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Zod](https://img.shields.io/badge/Zod-4-3b82f6?style=for-the-badge)](https://zod.dev/)
 [![PWA Ready](https://img.shields.io/badge/PWA-ready-5a0fc8?style=for-the-badge)](https://web.dev/progressive-web-apps/)
 [![No Backend](https://img.shields.io/badge/backend-none-success?style=for-the-badge)]()
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen?style=for-the-badge)](CONTRIBUTING.md)
 
-### 🚀 [在线体验](https://zcs44944.github.io/lucky-draw/) · [示例数据体验](https://zcs44944.github.io/lucky-draw/?demo=1) · [离线包说明](docs/打开方式.txt) · [功能特性](#-功能特性) · [部署教程](#-部署)
+### 🚀 [在线体验](https://zcs44944.github.io/lucky-draw/) · [演示数据](https://zcs44944.github.io/lucky-draw/?demo=1) · [滚动演示](https://zcs44944.github.io/lucky-draw/?demo=1&preview=rolling) · [设置说明](#-怎么用) · [部署](#-部署)
 
 </div>
 
@@ -26,51 +25,61 @@
 ## 🖼️ 界面轮播预览
 
 <div align="center">
-  <img src="docs/carousel.gif" width="100%" alt="LuckyDraw 界面自动轮播预览：抽奖主舞台 / 名单管理 / 科技主题 / 设置中心" />
+  <img src="docs/carousel.gif" width="100%" alt="LuckyDraw 大屏自动轮播：待机 / 多列滚动 / 逐个揭晓 / 总榜 / 盛典金红风格" />
   <br/><br/>
-  <strong>自动轮播 · 4 张真实界面截图（通用假名演示数据）</strong>
+  <strong>自动轮播 · 真实大屏界面（名单为通用假名演示数据）</strong>
 </div>
 
 <details>
 <summary>📂 点击展开单张高清截图</summary>
 
-| 页面 | 预览 |
+| 场景 | 预览 |
 | --- | --- |
-| 🎲 抽奖主界面 | <img src="docs/preview-draw.png" width="480" alt="抽奖主界面" /> |
-| 👥 名单与奖项管理 | <img src="docs/preview-manage.png" width="480" alt="名单管理" /> |
-| ⚙️ 设置中心 | <img src="docs/preview-settings.png" width="480" alt="设置中心" /> |
-| 🚀 科技蓝紫主题 | <img src="docs/preview-tech.png" width="480" alt="科技蓝紫主题" /> |
+| 🎲 大屏待机（只有一个开始按钮） | <img src="docs/preview-draw.png" width="480" alt="大屏待机" /> |
+| 🌊 8 列真实名单滚动 | <img src="docs/preview-rolling.png" width="480" alt="多列滚动" /> |
+| ✨ 定格后逐个揭晓 | <img src="docs/preview-reveal.png" width="480" alt="逐个揭晓" /> |
+| 🏆 全部结束按奖项排名总榜 | <img src="docs/preview-final.png" width="480" alt="中奖名单总榜" /> |
+| 🏮 盛典金红风格 | <img src="docs/preview-festive.png" width="480" alt="盛典金红" /> |
+| ◻️ 极简白昼风格 | <img src="docs/preview-minimal.png" width="480" alt="极简白昼" /> |
+| ⚙️ 简洁设置页 | <img src="docs/preview-settings.png" width="480" alt="设置页" /> |
 
 </details>
 
 ---
 
-## ✨ 为什么选 LuckyDraw
+## 🎯 怎么用
+
+**大屏上只有一个「开始抽奖」按钮**，其余全部在右上角「⚙️ 设置」里提前配好：
+
+1. **人员名单**：手动一个个输入、粘贴分隔名单（换行/逗号/顿号/空格自动识别去重）、导入 CSV 或 Excel（`.xlsx / .xls`）
+2. **奖项编排**：按排名从上到下排列，拖拽或 ↑↓ 调顺序；抽奖时严格按此顺序依次进行
+3. **抽奖规则**（只有两个听得懂的开关）：
+   - **每人最多中奖一次**：开 = 所有人最多被抽中一次；关 = 纯看运气，同一个人可能中多个奖
+   - **启用内定名单（必抽人员）**：默认关闭；开启后可「选择人员 → 必中 → 选择奖项」，中奖名单标注「内定」
+   - **抽奖节奏**：设置名字滚动秒数、每位中奖者出现间隔、奖项间停顿，并自动估算整场耗时
+4. 回到大屏点 **开始抽奖**：8 列真实名单滚动 → 定格 → 每位中奖者逐个出现 → 自动进入下一个奖项
+5. 全部结束后展示 **按奖项排名的完整中奖名单**，一键导出 **Excel(.xlsx)** 或 **CSV**
+
+> 💡 设置页还提供三套**完全不同**的大屏风格、活动 Logo、MP3 配音上传、配置备份和「清除全部数据」。
+
+## 🎨 三套独立风格（不是简单换色）
+
+| 风格 | 背景与装饰 | 字体气质 |
+| --- | --- | --- |
+| 🌌 **星际深空**（默认） | 深空星点、透视网格地板、旋转全息光环、扫描光束 | 等宽数字 + 科技无衬线 |
+| 🏮 **盛典金红** | 红金天鹅绒光幕、双侧舞台聚光灯、金色飘落粒子、雕花边框 | 典雅衬线 |
+| ◻️ **极简白昼** | 纯白留白、柔和渐变光斑、细线同心圆 | 克制无衬线 |
+
+## ✨ 特性对比
 
 | 对比项 | LuckyDraw | 常见在线抽奖工具 |
 | --- | --- | --- |
+| 大屏体验 | ✅ 多列真实队列滚动 + 逐个揭晓 + 全自动化 | ⚠️ 需人工逐个点击 |
 | 数据归属 | ✅ 只在你浏览器里 | ⚠️ 上传到别人服务器 |
 | 断网可用 | ✅ PWA 离线可跑 | ❌ 依赖网络 |
 | 随机算法 | ✅ 开源、`crypto` 随机 + 无偏拒绝采样 | ❌ 黑盒，无法验证 |
-| 定制能力 | ✅ 主题 / 品牌 / 名单全可控 | ⚠️ 受限模板 |
-| 审计透明 | ✅ 定向配置默认关闭，改动留本地日志 | ❌ 不可见 |
+| 名单导入 | ✅ 手输 / 分隔符 / 跨行 / CSV / Excel | ⚠️ 格式受限 |
 | 费用 | ✅ 免费、MIT | ⚠️ 常需付费解锁 |
-
-## 🚀 功能特性
-
-- 👥 **参与者管理**：手动添加、批量粘贴（换行/逗号/顿号）、CSV 导入预览、自动去重、虚拟滚动
-- 🏆 **奖项编排**：多奖项顺序抽取、拖拽排序、全局与单奖项独立「不重复中奖」开关
-- 🎲 **公平随机**：基于 `crypto.getRandomValues` 的拒绝采样消除取模偏差，Fisher–Yates 洗牌，算法全部开源
-- ⚖️ **权重模式**：无放回加权轮盘赌；`0.5` 等合法小数保留相对概率，无效权重兜底为 `1`
-- 🎨 **三套主题**：喜庆红金 / 科技蓝紫 / 极简黑白（OKLCH 变量 + `color-mix`），活动名称与 Logo 自定义
-- 🎵 **音效音乐**：滚动音、中奖音、背景音乐三类独立开关与音量；默认音效由 Web Audio 程序合成，无版权风险
-- 📤 **一键导出**：中奖名单 CSV（带 BOM，Excel 中文不乱码）、配置 JSON 备份、结果页 PNG 截图
-- 🕘 **历史记录**：完整保留每次抽奖，支持单条重放、单条删除与清空
-- 📸 **活动快照**：最多 5 份，彩排与正式场一键切换；回滚不自动删除历史
-- 🧹 **一键清除数据**：严格限定作用域，两步确认 + 输入确认词，一次性清空本地存储与 IndexedDB
-- 📱 **PWA 可安装**：预缓存静态资源，断网可用，新版本提示刷新
-- ⌨️ **快捷操作**：`Space` 开始抽奖、`Esc` 关闭弹窗、大屏 16:9 模式
-- 🔍 **透明可审计**：定向配置模块默认关闭，开启后名单变更写本地审计日志
 
 ## 🧩 快速开始
 
@@ -78,81 +87,62 @@
 git clone https://github.com/zcs44944/lucky-draw.git
 cd lucky-draw
 
-# 为项目单独配置匿名提交身份（避免真实姓名进入 commit 历史）
+# 为项目单独配置匿名提交身份
 git config user.name "LuckyDraw Contributors"
 git config user.email "contributors@luckydraw.local"
 
 pnpm install
 pnpm dev          # 本地开发
-pnpm test         # 运行单元测试（统计分布检验默认跳过）
+pnpm test         # 单元测试
 pnpm test:stat    # 手动运行统计分布检验
-pnpm lint         # ESLint（含禁止 Math.random 规则）
-pnpm typecheck    # TypeScript strict 检查
 pnpm build        # 构建产物到 dist/
 ```
 
-> 💡 打开 `http://localhost:5173/lucky-draw/?demo=1` 可一键载入通用假名演示数据（张三 / 李四 / 王五…），快速体验完整流程。
+> 💡 打开 `http://localhost:5173/lucky-draw/?demo=1` 载入 34 位通用假名与 4 个奖项的演示数据；加 `&preview=rolling` / `&preview=reveal` / `&preview=final` 可直接预览各阶段效果。
 
 ## 🌐 部署
 
 ### GitHub Pages
 
-本仓库已配置 `.github/workflows/deploy.yml`：推送到 `main` 自动构建并发布到 Pages。
+本仓库已配置 `.github/workflows/deploy.yml`：推送 `main` 自动构建并发布。
 
-1. `vite.config.ts` 设置 `base: '/lucky-draw/'`（按你的仓库名修改）
-2. 在仓库 **Settings → Pages → Build and deployment** 选择 **GitHub Actions**
-3. 推送 `main` 即可访问 `https://<username>.github.io/<repo-name>/`
+1. `vite.config.ts` 设置 `base: '/lucky-draw/'`（按仓库名修改）
+2. 仓库 **Settings → Pages → Build and deployment** 选择 **GitHub Actions**
+3. 推送 `main` 即访问 `https://<username>.github.io/<repo-name>/`
 
 ### 离线使用
 
-下载 [v1.0.0 Release](https://github.com/zcs44944/lucky-draw/releases/tag/v1.0.0) 中的离线包，或自行打包：
-
-```bash
-pnpm build
-# 将 dist/ 与 docs/打开方式.txt 打包为 lucky-draw-offline.zip
-```
-
-解压后参考 `docs/打开方式.txt`：
+下载 [v1.0.0 Release](https://github.com/zcs44944/lucky-draw/releases/tag/v1.0.0) 中的离线包，或执行 `pnpm build` 后将 `dist/` 与 `docs/打开方式.txt` 打包为 `lucky-draw-offline.zip`，解压后：
 
 ```bash
 npx serve dist
-# 或 python -m http.server 3000
 ```
 
-> ⚠️ 直接双击 `index.html` 会因浏览器本地文件 CORS 与自动播放策略导致音频与部分资源受限，请使用任意静态服务打开。
+> ⚠️ 直接双击 `index.html` 会受浏览器本地文件 CORS 与自动播放策略限制，请用静态服务打开。
 >
-> 📌 **PWA 注册边界**：Service Worker 仅在 **HTTPS 或 `localhost`** 下注册。用局域网 IP（如 `http://192.168.x.x:3000`）打开时，安装 PWA 与离线缓存不可用，但抽奖功能正常。SW 只缓存代码与静态资源，抽奖数据始终在本地存储，不涉及同步。
+> 📌 **PWA 边界**：Service Worker 仅在 **HTTPS 或 `localhost`** 生效；用局域网 IP（如 `http://192.168.x.x:3000`）打开时抽奖功能正常，但无法安装 PWA 与离线缓存。
 
 ## ⚖️ 公平性说明
 
-- 随机源统一为 `crypto.getRandomValues()`，不使用 `Math.random()`（ESLint 规则强制拦截）
-- 抽样采用**拒绝采样**消除取模偏差，洗牌采用 **Fisher–Yates**，均为无偏算法
-- 算法代码位于 [`src/utils/drawCore.ts`](src/utils/drawCore.ts) 与 [`src/composables/useRandom.ts`](src/composables/useRandom.ts)，为不依赖 store 与存储的纯函数，可逐行审计
-- 配套单元测试覆盖分布均匀性（`pnpm test:stat`）、边界条件与配置组合，共 29 项用例
-- 状态锁 `drawStore.isDrawing` 保证动画期间不可重复触发；内存级，刷新自动释放，抽奖中请勿刷新页面
-- `weightedSample` 为无放回轮盘赌，复杂度 O(n·k)，人数多且权重差异极大时性能下降属预期内取舍；Alias Method 为【可选优化，本期不做】
+- 随机源统一 `crypto.getRandomValues()`，不使用 `Math.random()`（ESLint 强制拦截）
+- 抽样用**拒绝采样**消除取模偏差，洗牌用 **Fisher–Yates**，均为无偏算法
+- 算法位于 [`src/utils/drawCore.ts`](src/utils/drawCore.ts) 与 [`src/composables/useRandom.ts`](src/composables/useRandom.ts)，为纯函数，可逐行审计
+- 配套单元测试覆盖分布均匀性、边界条件与配置组合
+- 状态锁 `drawStore.isDrawing` 保证连抽期间不重复触发；内存级，刷新自动释放，抽奖中请勿刷新页面
+- 内定开关默认关闭，关闭时算法层直接丢弃内定表；开启后中奖结果标注「内定」
 
-## 🕵️ 关于「定向配置」
+## 🕵️ 关于「内定 / 必抽人员」
 
-本工具保留了一个**默认关闭**的定向配置模块（指定必中 / 指定排除），用于活动主办方确有需要的场景：
-
-- 默认关闭，需主动开启并设置访问密钥（`?secret=`、`?demo=1` 不改变此默认值）
-- 开启后每次名单变更都会写入本地审计日志
-- 中奖结果会为每个人标注是否为预先指定（`isFixed` 为抽奖当时快照，历史不可回溯）
-- 排除优先级高于必中；总开关关闭时算法层直接丢弃两张表
-- 可以整体删除 `src/components/admin/` 目录并移除设置页入口，彻底移除该能力
-
-> 我们建议主办方在活动中主动向参与者说明是否使用了此能力。**透明比隐藏更值得信任。**
->
-> 审计日志仅保存在本地、无防篡改，仅用于活动自查，**不构成强证据，不具备司法凭证效力**。
->
-> `adminSecret` 明文存 localStorage，仅简易入口校验，**不是安全机制**；设置页提供「重置为空」按钮一键清空并关闭入口。
+- 默认关闭，在设置页手动开启，并指定「某人 → 必中某奖项」
+- 开启后名单变更写入本地自查日志；中奖结果标注「内定」
+- 建议主办方在活动中主动向参与者说明是否启用。**透明比隐藏更值得信任。**
+- 日志仅保存在本地、无防篡改，不构成强证据；不设访问密钥，如需更强保护请自行加后端或改用其他方案
 
 ## 🔐 隐私
 
 - 无后端，无统计埋点，无第三方上报
-- 所有名单与配置保存在浏览器本地存储与 IndexedDB
-- 设置页「清除全部数据」可一次性删除全部本地数据（严格限定 `luckydraw:` 前缀与两个指定 IndexedDB，不影响同域其他数据）
+- 所有名单、配置、MP3 与图片保存在浏览器本地存储与 IndexedDB
+- 设置页「清除全部数据」可一次清空（严格限定 `luckydraw:` 前缀与两个指定 IndexedDB，不影响同域其他数据）
 
 ## 🤝 参与贡献
 

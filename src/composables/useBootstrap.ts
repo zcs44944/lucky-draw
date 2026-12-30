@@ -7,6 +7,7 @@ import { useSettingsStore } from '@/stores/settings'
 import { useDrawHistoryStore } from '@/stores/drawHistory'
 import { useAdminLogStore } from '@/stores/adminLog'
 import { seedDemoIfRequested } from '@/composables/useDemoSeed'
+import { useTheme } from '@/composables/useTheme'
 
 export function useBootstrap() {
   const toast = useToast()
@@ -24,6 +25,7 @@ export function useBootstrap() {
     try {
       stores.forEach((store) => store.load())
       seedDemoIfRequested()
+      useTheme().applyTheme()
       versionOutdated.value = checkVersion()
       if (versionOutdated.value) {
         toast.push('配置版本过旧，可选择重置或忽略继续', 'error', 8000)
