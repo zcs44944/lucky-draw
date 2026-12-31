@@ -11,7 +11,8 @@
   --color-border: color-mix(in oklch, var(--color-accent), transparent 62%);
   --color-danger: oklch(64% 0.22 25);
   --font-display: 'Songti SC', 'STSong', 'SimSun', 'PingFang SC', serif;
-  --font-number: 'Georgia', 'Songti SC', serif;
+  --font-number: 'Cambria', 'Times New Roman', 'Songti SC', 'SimSun', serif;
+  --font-code: 'JetBrains Mono', 'Cascadia Mono', 'SFMono-Regular', 'Consolas', 'Menlo', 'PingFang SC', monospace;
   --radius: 18px;
   --stage-title-size: clamp(2.4rem, 6.5vw, 5.6rem);
   --lane-bg: linear-gradient(180deg, rgb(253 230 138 / 8%), rgb(185 28 28 / 18%));

@@ -270,7 +270,14 @@ function exportCsv() {
 .rank-chip.fixed { border-color: color-mix(in oklch, var(--color-accent), transparent 46%); }
 .chip-name { font-size: 0.98rem; font-weight: 800; letter-spacing: 0.04em; }
 .chip-dept { font-weight: 400; font-size: 0.74rem; color: var(--color-text-muted); }
-.chip-id { font-family: var(--font-number); font-weight: 400; font-size: 0.68rem; color: var(--color-text-muted); }
+.chip-id {
+  font-family: var(--font-code);
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+  font-size: 0.68rem;
+  color: var(--color-text-muted);
+  letter-spacing: 0.02em;
+}
 .rank-chip em { font-style: normal; font-size: 0.64rem; color: var(--color-accent); border: 1px solid color-mix(in oklch, var(--color-accent), transparent 55%); border-radius: 999px; padding: 0 6px; }
 
 @keyframes board-in {

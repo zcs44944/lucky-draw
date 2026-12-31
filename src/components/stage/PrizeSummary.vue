@@ -51,10 +51,10 @@ function downloadCsv() {
         <div class="summary-person">
           <strong class="summary-name">{{ w.name }}</strong>
           <span class="summary-meta">
-            <template v-if="w.department">{{ w.department }}</template>
-            <template v-if="w.department && w.employeeId"> · </template>
-            <template v-if="w.employeeId">工号 {{ w.employeeId }}</template>
-            <template v-if="!w.department && !w.employeeId">—</template>
+            <span v-if="w.department">{{ w.department }}</span>
+            <span v-if="w.department && w.employeeId"> · </span>
+            <span v-if="w.employeeId" class="summary-id">工号 {{ w.employeeId }}</span>
+            <span v-if="!w.department && !w.employeeId">—</span>
           </span>
         </div>
         <span v-if="w.isFixed" class="summary-fixed">内定</span>
@@ -210,6 +210,11 @@ function downloadCsv() {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.summary-id {
+  font-family: var(--font-code);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
 }
 .summary-fixed {
   margin-left: auto;

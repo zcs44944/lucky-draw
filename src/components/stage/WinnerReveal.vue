@@ -43,9 +43,9 @@ const latestIndex = computed(() => (props.rolling ? -1 : props.revealed - 1))
           <span class="winner-no">{{ String(i + 1).padStart(2, '0') }}</span>
           <span class="winner-name">{{ w.name }}</span>
           <span v-if="w.department || w.employeeId" class="winner-meta">
-            <template v-if="w.department">{{ w.department }}</template>
-            <template v-if="w.department && w.employeeId"> · </template>
-            <template v-if="w.employeeId">工号 {{ w.employeeId }}</template>
+            <span v-if="w.department" class="winner-dept">{{ w.department }}</span>
+            <span v-if="w.department && w.employeeId" class="meta-sep"> · </span>
+            <span v-if="w.employeeId" class="winner-id">工号 {{ w.employeeId }}</span>
           </span>
         </div>
         <div v-else class="slot-empty">
@@ -183,6 +183,11 @@ const latestIndex = computed(() => (props.rolling ? -1 : props.revealed - 1))
   white-space: nowrap;
 }
 .compact .winner-meta { font-size: 0.68rem; }
+.winner-id {
+  font-family: var(--font-code);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
 .shine {
   position: absolute;
   inset: 0;

@@ -268,7 +268,12 @@ defineProps<{
   max-width: 100%;
   overflow-wrap: anywhere;
 }
-.meta-value.mono { font-family: var(--font-number); letter-spacing: 0.04em; }
+.meta-value.mono {
+  font-family: var(--font-code);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
+  font-weight: 800;
+}
 .closeup-foot {
   margin-top: clamp(16px, 2.8vh, 28px);
   display: flex;

@@ -263,7 +263,13 @@ function confirmFile() {
   line-height: 1.6;
 }
 .roster-tag.dept { background: #f1f5f9; color: #475569; }
-.roster-tag.id { background: #eff6ff; color: #1d4ed8; font-family: var(--font-number); }
+.roster-tag.id {
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-family: var(--font-code);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
 .roster-actions { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
 .paste-hint { font-size: 0.78rem; line-height: 1.65; margin-top: 2px; }
 .paste-hint code {

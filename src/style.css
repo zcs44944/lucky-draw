@@ -24,6 +24,8 @@
     --color-danger: oklch(65% 0.22 25);
     --font-display: 'DIN Alternate', 'Bahnschrift', 'PingFang SC', 'Microsoft YaHei', sans-serif;
     --font-number: 'JetBrains Mono', 'Consolas', monospace;
+    /* 工号 / 编号等编码专用等宽字体：避免不同主题衬线数字基线不齐 */
+    --font-code: 'JetBrains Mono', 'Cascadia Mono', 'SFMono-Regular', 'Consolas', 'Menlo', 'PingFang SC', monospace;
     --anim-duration-fast: 160ms;
     --anim-duration-base: 320ms;
     --anim-duration-slow: 700ms;
