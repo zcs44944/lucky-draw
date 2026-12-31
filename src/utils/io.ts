@@ -152,6 +152,29 @@ function stripLocalAssetKeys(settings: AppSettings): AppSettings {
   return copy
 }
 
+/** 人员名单导入模板行：与「导入 CSV / Excel」及批量粘贴格式保持一致 */
+export const ROSTER_TEMPLATE_ROWS: string[][] = [
+  ['姓名', '部门', '工号'],
+  ['张三', '研发部', 'RD001'],
+  ['李四', '市场部', 'MK001'],
+  ['王五', '销售部', 'SL001'],
+  ['赵六', '人力资源部', 'HR001'],
+  ['钱七', '财务部', 'FI001'],
+]
+
+/** 下载人员名单 Excel 导入模板（三列：姓名 / 部门 / 工号） */
+export function downloadRosterTemplate(): void {
+  const sheet = XLSX.utils.aoa_to_sheet(ROSTER_TEMPLATE_ROWS)
+  sheet['!cols'] = [{ wch: 16 }, { wch: 18 }, { wch: 14 }]
+  const book = XLSX.utils.book_new()
+  XLSX.utils.book_append_sheet(book, sheet, '人员名单模板')
+  const out = XLSX.write(book, { bookType: 'xlsx', type: 'array' }) as ArrayBuffer
+  downloadBlob(
+    new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
+    'LuckyDraw-人员名单导入模板.xlsx',
+  )
+}
+
 export function buildConfigJson(): string {
   const config: ExportConfig = {
     participants: useParticipantStore().items,

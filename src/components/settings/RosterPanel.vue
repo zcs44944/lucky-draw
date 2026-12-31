@@ -4,6 +4,7 @@ import { useParticipantStore } from '@/stores/participant'
 import { useDrawStore } from '@/stores/draw'
 import { useToast } from '@/composables/useToast'
 import { parseRosterFile } from '@/utils/excel'
+import { downloadRosterTemplate } from '@/utils/io'
 import type { CsvPreview } from '@/utils/csv'
 import type { Participant } from '@/types'
 import ModalDialog from '@/components/common/ModalDialog.vue'
@@ -74,11 +75,30 @@ function saveEdit() {
   }
 }
 
+const PASTE_EXAMPLE = [
+  '张三\t研发部\tRD001',
+  '李四\t市场部\tMK001',
+  '王五\t销售部\tSL001',
+  '赵六\t人力资源部\tHR001',
+  '钱七\t财务部\tFI001',
+].join('\n')
+
+function fillPasteExample() {
+  pasteText.value = PASTE_EXAMPLE
+}
+
 function addPaste() {
-  const count = store.addBatch(pasteText.value)
-  if (count === 0) return toast.error('未识别到新姓名')
+  const { added, updated } = store.addBatch(pasteText.value)
+  if (added === 0 && updated === 0) return toast.error('未识别到新姓名')
   pasteText.value = ''
-  toast.push(`已新增 ${count} 人`)
+  const parts = [`已新增 ${added} 人`]
+  if (updated > 0) parts.push(`补全 ${updated} 人信息`)
+  toast.push(parts.join('，'))
+}
+
+function downloadTemplate() {
+  downloadRosterTemplate()
+  toast.push('人员名单导入模板已下载，填写后点「导入 CSV / Excel」即可')
 }
 
 const previewOpen = ref(false)
@@ -129,15 +149,27 @@ function confirmFile() {
     </div>
 
     <div class="field" style="margin-top: 14px">
-      <span>批量粘贴（换行、逗号、顿号、空格均可自动识别并去重）</span>
-      <textarea v-model="pasteText" class="textarea" rows="3" placeholder="张三，李四、王五&#10;赵六 钱七" />
+      <span>批量粘贴（每行一人，支持从 Excel / 表格直接复制的「姓名 ⇥ 部门 ⇥ 工号」多列格式，也支持逗号分隔的纯姓名，自动去重）</span>
+      <textarea
+        v-model="pasteText"
+        class="textarea"
+        rows="4"
+        placeholder="张三&#9;研发部&#9;RD001&#10;李四&#9;市场部&#9;MK001&#10;王五&#9;销售部&#9;SL001"
+      />
       <div class="row" style="margin-top: 8px">
-        <button class="btn" :disabled="locked" @click="addPaste">添加粘贴名单</button>
+        <button class="btn btn-primary" :disabled="locked" @click="addPaste">添加粘贴名单</button>
         <label class="btn" :class="{ disabled: locked }">
           📄 导入 CSV / Excel
           <input type="file" accept=".csv,.xlsx,.xls" hidden :disabled="locked" @change="onFile" />
         </label>
+        <button class="btn" :disabled="locked" @click="fillPasteExample">填入示例</button>
+        <button class="btn" @click="downloadTemplate">📥 下载导入模板</button>
       </div>
+      <p class="paste-hint muted">
+        示例格式：姓名、部门、工号之间用 Tab（表格复制默认就是 Tab）或逗号分隔；
+        表格文件支持表头：
+        <code>姓名 / 部门 / 工号</code>（也兼容 <code>name / department / employeeId</code>），列顺序不限。
+      </p>
     </div>
 
     <div class="row between" style="margin-top: 18px">
@@ -233,6 +265,14 @@ function confirmFile() {
 .roster-tag.dept { background: #f1f5f9; color: #475569; }
 .roster-tag.id { background: #eff6ff; color: #1d4ed8; font-family: var(--font-number); }
 .roster-actions { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.paste-hint { font-size: 0.78rem; line-height: 1.65; margin-top: 2px; }
+.paste-hint code {
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: #eef3fb;
+  color: #1d4ed8;
+  font-size: 0.74rem;
+}
 .edit-form { display: flex; flex-direction: column; gap: 14px; }
 .roster-row:last-child { border-bottom: 0; }
 .btn.disabled { opacity: 0.5; pointer-events: none; }

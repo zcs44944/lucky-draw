@@ -15,13 +15,23 @@ export const GBK_HINT = '文件可能为 GBK 编码，请另存为 UTF-8 后重�
 const HEADER_ALIASES: Record<string, keyof ParsedCsvRow> = {
   name: 'name',
   姓名: 'name',
+  名字: 'name',
+  员工姓名: 'name',
   department: 'department',
   dept: 'department',
   部门: 'department',
+  所属部门: 'department',
   employeeid: 'employeeId',
-  employee_id: 'employeeId',
   workid: 'employeeId',
   工号: 'employeeId',
+  员工号: 'employeeId',
+  员工工号: 'employeeId',
+  员工编号: 'employeeId',
+}
+
+/** 表头大小写、空格、下划线宽松匹配（如 Employee ID / employee_id / 工号 都能识别） */
+export function matchRosterHeader(header: string): keyof ParsedCsvRow | undefined {
+  return HEADER_ALIASES[header.toLowerCase().replace(/[\s_-]+/g, '').trim()]
 }
 
 /** 优先按 UTF-8 严格解析；检测到非法字节序列（常见于 GBK）时明确提示 */
@@ -78,7 +88,7 @@ export function parseParticipantsCsv(text: string): CsvPreview {
   const columnMap: Partial<Record<keyof ParsedCsvRow, number>> = {}
   const ignoredHeaders: string[] = []
   headers.forEach((header, index) => {
-    const key = HEADER_ALIASES[header.toLowerCase().trim()]
+    const key = matchRosterHeader(header)
     if (key && columnMap[key] === undefined) columnMap[key] = index
     else ignoredHeaders.push(header)
   })

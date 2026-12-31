@@ -1,17 +1,5 @@
 import * as XLSX from 'xlsx'
-import { decodeCsvBuffer, parseParticipantsCsv, type CsvPreview, type ParsedCsvRow } from '@/utils/csv'
-
-const HEADER_ALIASES: Record<string, keyof ParsedCsvRow> = {
-  name: 'name',
-  姓名: 'name',
-  department: 'department',
-  dept: 'department',
-  部门: 'department',
-  employeeid: 'employeeId',
-  employee_id: 'employeeId',
-  workid: 'employeeId',
-  工号: 'employeeId',
-}
+import { decodeCsvBuffer, matchRosterHeader, parseParticipantsCsv, type CsvPreview, type ParsedCsvRow } from '@/utils/csv'
 
 /** 支持 CSV（UTF-8 / GBK 检测）与 Excel（.xlsx / .xls）导入 */
 export function parseRosterFile(buffer: ArrayBuffer, filename: string): CsvPreview {
@@ -33,7 +21,7 @@ function interpretSheet(matrix: string[][]): CsvPreview {
   const columnMap: Partial<Record<keyof ParsedCsvRow, number>> = {}
   const ignoredHeaders: string[] = []
   headers.forEach((h, i) => {
-    const key = HEADER_ALIASES[h.toLowerCase().trim()]
+    const key = matchRosterHeader(h)
     if (key && columnMap[key] === undefined) columnMap[key] = i
     else if (i > 0 || !key) ignoredHeaders.push(h)
   })

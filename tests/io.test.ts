@@ -96,3 +96,12 @@ describe('配置备份跨电脑迁移边界', () => {
     expect(settingsStore.settings.introVideoName).toBe('开场.mp4')
   })
 })
+
+describe('人员名单导入模板', () => {
+  it('模板包含姓名 / 部门 / 工号表头与示例数据', async () => {
+    const { ROSTER_TEMPLATE_ROWS } = await import('@/utils/io')
+    expect(ROSTER_TEMPLATE_ROWS[0]).toEqual(['姓名', '部门', '工号'])
+    expect(ROSTER_TEMPLATE_ROWS.length).toBeGreaterThan(1)
+    expect(ROSTER_TEMPLATE_ROWS[1]).toEqual(['张三', '研发部', 'RD001'])
+  })
+})
