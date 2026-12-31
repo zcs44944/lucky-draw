@@ -138,3 +138,35 @@ describe('转盘缓动与指针物理', () => {
     expect(state).toEqual({ angleDeg: 0, velocityDeg: 0 })
   })
 })
+
+describe('奖池抽空保护', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    setActivePinia(createPinia())
+  })
+
+  it('奖池抽空后拒绝再产生任何记录，即使抽到谢谢参与扇区', () => {
+    const store = useWheelStore()
+    store.load()
+    store.clearAll()
+    store.addGift({ name: '唯一礼物', emoji: '🎁', total: 1 })
+    store.updateSettings({ showThanks: true })
+    const slices = buildWheelSlices(store.gifts, { showThanks: true })
+    const giftSlice = slices.find((s) => s.giftId !== null)
+    const thanksSlice = slices.find((s) => s.giftId === null)
+    expect(giftSlice).toBeTruthy()
+    expect(thanksSlice).toBeTruthy()
+
+    store.commitResult(giftSlice!)
+    expect(store.totalRemaining).toBe(0)
+    expect(store.history).toHaveLength(1)
+
+    expect(() => store.commitResult(thanksSlice!)).toThrow()
+    expect(store.history).toHaveLength(1)
+
+    store.refillStock()
+    expect(store.totalRemaining).toBe(1)
+    expect(() => store.commitResult(thanksSlice!)).not.toThrow()
+    expect(store.history).toHaveLength(2)
+  })
+})

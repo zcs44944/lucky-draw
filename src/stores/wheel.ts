@@ -96,8 +96,11 @@ export const useWheelStore = defineStore('wheel', () => {
     saveSettings()
   }
 
-  /** 转盘停稳后入账：扣减对应礼物 1 份库存，并写入独立转盘记录 */
+  /** 转盘停稳后入账：扣减对应礼物 1 份库存，并写入独立转盘记录；奖池抽空后拒绝再产生任何记录 */
   function commitResult(slice: WheelSlice, playerName?: string): WheelRecord {
+    if (totalRemaining.value <= 0) {
+      throw new Error('奖池已抽完，请先补满礼物库存')
+    }
     if (slice.giftId) {
       const gift = gifts.value.find((g) => g.id === slice.giftId)
       if (!gift || gift.remaining <= 0) {

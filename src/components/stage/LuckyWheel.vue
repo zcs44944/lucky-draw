@@ -57,13 +57,26 @@ const playerInput = ref('')
 /**
  * 屏幕上的扇区快照：转盘转动和停稳展示期间保持冻结，
  * 即使抽中后库存减少，格子也绝不会在指针下移位；只在下一次开转瞬间重排。
+ * 若打开页面时奖池已抽空，则用满库存布局展示冻结的转盘，并叠加「已抽空」状态。
  */
-const displaySlices = ref<WheelSlice[]>(buildWheelSlices(wheelStore.gifts, wheelStore.settings))
+function initialSlices(): WheelSlice[] {
+  if (wheelStore.gifts.length > 0 && wheelStore.totalRemaining === 0) {
+    return buildWheelSlices(
+      wheelStore.gifts.map((g) => ({ ...g, remaining: g.total })),
+      wheelStore.settings,
+    )
+  }
+  return buildWheelSlices(wheelStore.gifts, wheelStore.settings)
+}
+
+const displaySlices = ref<WheelSlice[]>(initialSlices())
 const sectorDeg = computed(() => 360 / Math.max(1, displaySlices.value.length))
 const labelFont = computed(() => (displaySlices.value.length > 14 ? 12 : displaySlices.value.length > 9 ? 14 : 16))
 const maxLabelChars = computed(() => (displaySlices.value.length > 12 ? 4 : 6))
-const showPlayerInput = computed(() => wheelStore.settings.recordPlayer && !spinning.value)
-const allSoldOut = computed(() => wheelStore.totalRemaining === 0 && !wheelStore.settings.showThanks)
+const showPlayerInput = computed(() => wheelStore.settings.recordPlayer && !spinning.value && !allSoldOut.value)
+/** 奖池抽空即锁定：即使开启谢谢参与，也不再允许转动或产生记录 */
+const allSoldOut = computed(() => wheelStore.totalRemaining === 0)
+const noGifts = computed(() => wheelStore.gifts.length === 0)
 
 const pegs = computed(() => {
   const n = displaySlices.value.length
@@ -167,13 +180,9 @@ let pointerState: PointerPhysicsState = { angleDeg: 0, velocityDeg: 0 }
 let lastTickAt = 0
 
 function startSpin(): void {
-  if (spinning.value) return
+  if (spinning.value || allSoldOut.value) return
   const fresh = buildWheelSlices(wheelStore.gifts, wheelStore.settings)
   if (fresh.length === 0) return
-  if (allSoldOut.value) {
-    toast.error('转盘上的礼物已经全部抽完啦，可在设置里补满库存')
-    return
-  }
 
   // 开转这一刻才更新扇区排布；起点严格沿用当前停稳角度
   displaySlices.value = fresh
@@ -350,13 +359,19 @@ defineExpose({ startSpin })
           </div>
         </div>
 
+        <div v-if="allSoldOut" class="soldout-badge">
+          <span class="soldout-dot"></span>
+          {{ noGifts ? '还没有配置礼物' : '奖池已抽空' }}
+        </div>
+
         <button
           class="hub-btn"
-          :style="{ background: themeStyle.hub, boxShadow: `0 0 30px var(--color-accent)` }"
+          :class="{ soldout: allSoldOut }"
+          :style="allSoldOut ? undefined : { background: themeStyle.hub, boxShadow: `0 0 30px var(--color-accent)` }"
           :disabled="spinning || allSoldOut"
           @click="startSpin"
         >
-          <span>{{ spinning ? '好运\n旋转中' : '开始\n抽奖' }}</span>
+          <span>{{ spinning ? '好运\n旋转中' : allSoldOut ? '奖池\n已抽空' : '开始\n抽奖' }}</span>
         </button>
       </div>
 
@@ -367,13 +382,29 @@ defineExpose({ startSpin })
 
       <button
         class="spin-btn"
+        :class="{ soldout: allSoldOut }"
         :disabled="spinning || allSoldOut"
         @click="startSpin"
       >
-        {{ spinning ? '转盘旋转中…' : allSoldOut ? '礼物已抽完 · 请去补库存' : lastRecord ? '下一位 · 再抽一次' : '转动幸运转盘' }}
+        {{
+          spinning
+            ? '转盘旋转中…'
+            : allSoldOut
+              ? noGifts
+                ? '暂未配置礼物 · 请去设置添加'
+                : '奖池已抽完 · 不再产生记录'
+              : lastRecord
+                ? '下一位 · 再抽一次'
+                : '转动幸运转盘'
+        }}
       </button>
       <p class="wheel-hint">
-        当前画面 {{ displaySlices.length }} 格 · 剩余礼物 {{ wheelStore.totalRemaining }} 份{{ wheelStore.settings.showThanks ? ' · 含谢谢参与' : '' }}
+        <template v-if="allSoldOut">
+          {{ noGifts ? '请在设置 → 结果与数据 中添加或补满礼物' : '礼物已全部抽完 · 可到设置 → 结果与数据 中补满库存后重新开启' }}
+        </template>
+        <template v-else>
+          当前画面 {{ displaySlices.length }} 格 · 剩余礼物 {{ wheelStore.totalRemaining }} 份{{ wheelStore.settings.showThanks ? ' · 含谢谢参与' : '' }}
+        </template>
       </p>
     </div>
 
@@ -511,6 +542,34 @@ defineExpose({ startSpin })
 }
 .hub-btn:hover:not(:disabled) { transform: translate(-50%, -50%) scale(1.05); }
 .hub-btn:disabled { cursor: default; }
+.hub-btn.soldout {
+  background: color-mix(in oklch, var(--color-surface-2), transparent 10%);
+  border-color: color-mix(in oklch, var(--color-text-muted), transparent 45%);
+  color: var(--color-text-muted);
+  box-shadow: none;
+}
+.soldout-badge {
+  position: absolute;
+  left: 50%;
+  bottom: -16px;
+  transform: translateX(-50%);
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 18px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in oklch, var(--color-text-muted), transparent 45%);
+  background: color-mix(in oklch, var(--color-surface), transparent 8%);
+  color: var(--color-text-muted);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 22%);
+  backdrop-filter: blur(10px);
+}
+.soldout-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--color-text-muted); opacity: 0.7; }
 .player-bar {
   display: flex;
   align-items: center;
@@ -537,6 +596,14 @@ defineExpose({ startSpin })
 }
 .spin-btn:hover:not(:disabled) { transform: translateY(-2px) scale(1.02); }
 .spin-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.spin-btn.soldout {
+  opacity: 1;
+  border-color: color-mix(in oklch, var(--color-text-muted), transparent 55%);
+  background: color-mix(in oklch, var(--color-surface-2), transparent 20%);
+  color: var(--color-text-muted);
+  box-shadow: none;
+  letter-spacing: 0.1em;
+}
 .wheel-hint { font-size: 0.82rem; color: var(--color-text-muted); }
 
 .side-col { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
