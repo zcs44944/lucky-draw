@@ -142,8 +142,8 @@ function drawOuterRing(ctx: CanvasRenderingContext2D, cx: number, cy: number, R:
   const names: readonly string[] = tech ? WESTERN_ZODIAC_NAMES : ZODIAC_NAMES
   const activeIndex = tech ? getWesternZodiacForDate().index : getZodiacForDate().index
   const iconCenterR = R + size * 0.04
-  const labelRadius = R + size * 0.094
-  const outerRingR = labelRadius + size * 0.011
+  const labelRadius = R + size * 0.108
+  const outerRingR = labelRadius + size * 0.017
   const glowColor = tech ? '#38bdf8' : '#fbbf24'
 
   // 项链轨道
@@ -326,8 +326,13 @@ function drawOuterRing(ctx: CanvasRenderingContext2D, cx: number, cy: number, R:
       }
     }
 
-    // 中文名称：科技风为白羊座/金牛座/…，金红风为子鼠/丑牛/…；当前项更大更亮
+    // 中文名称：沿圆周切向排布，与徽章留出间距避免互相遮挡；当前项更大更亮
     ctx.save()
+    ctx.translate(lx, ly)
+    let rot = i * (Math.PI / 6)
+    while (rot > Math.PI / 2) rot -= Math.PI
+    while (rot < -Math.PI / 2) rot += Math.PI
+    ctx.rotate(rot)
     const labelFont = tech
       ? `'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', sans-serif`
       : `'STKaiti', 'KaiTi', 'Songti SC', 'SimSun', serif`
@@ -343,7 +348,7 @@ function drawOuterRing(ctx: CanvasRenderingContext2D, cx: number, cy: number, R:
         : 'rgba(253, 230, 138, 0.84)'
     ctx.shadowColor = tech ? (active ? glowColor : 'rgba(56, 189, 248, 0.45)') : active ? '#fbbf24' : 'rgba(251, 191, 36, 0.45)'
     ctx.shadowBlur = active ? 16 : 4
-    ctx.fillText(names[i] ?? '', lx, ly)
+    ctx.fillText(names[i] ?? '', 0, 0)
     ctx.restore()
   }
 }
