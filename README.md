@@ -43,7 +43,7 @@
 | 🎬 主题开场秀 · 星际深空（大 Logo / 活动 Logo 与「开启年度盛典」） | <img src="docs/preview-intro.png" width="480" alt="星际深空开场秀" /> |
 | 🎬 主题开场秀 · 盛典金红（红幕拉开 + 双聚光灯） | <img src="docs/preview-intro-festive.png" width="480" alt="盛典金红开场秀" /> |
 | 🎬 主题开场秀 · 极简白昼（柔光几何与白卡片徽标） | <img src="docs/preview-intro-minimal.png" width="480" alt="极简白昼开场秀" /> |
-| 💎 3D 水晶礼盒待机（深空地平线弧光） | <img src="docs/preview-draw.png" width="480" alt="水晶礼盒待机" /> |
+| 💎 深空 HUD 待机（水晶礼盒 + 星环 + 星星飘落） | <img src="docs/preview-draw.png" width="480" alt="水晶礼盒待机" /> |
 | 🌐 全员名单入圈碰撞（刻度能量环 + 碰撞闪光） | <img src="docs/preview-rolling.png" width="480" alt="全员入圈碰撞" /> |
 | 🎯 圈中金色锁定下一位（星芒光环，席位不露名字） | <img src="docs/preview-spotlight.png" width="480" alt="圈中金色锁定" /> |
 | ✨ 落位弹出 + 圈内名字同步消失（显示部门与工号） | <img src="docs/preview-reveal.png" width="480" alt="落位弹出与圈内同步消失" /> |
@@ -51,8 +51,8 @@
 | 📋 本轮奖项小名单汇总（可单独导出本轮 Excel / CSV） | <img src="docs/preview-summary.png" width="480" alt="本轮奖项汇总" /> |
 | 🎡 幸运大转盘（直接抽礼物，抽空自动锁定） | <img src="docs/preview-wheel.png" width="480" alt="幸运大转盘" /> |
 | 🏆 按奖项排名总榜（主要导出入口：Excel / CSV） | <img src="docs/preview-final.png" width="480" alt="中奖名单总榜" /> |
-| 🏮 盛典金红风格（鎏金红礼盒 + 独立舞台光效） | <img src="docs/preview-festive.png" width="480" alt="盛典金红" /> |
-| ◻️ 极简白昼风格 | <img src="docs/preview-minimal.png" width="480" alt="极简白昼" /> |
+| 🏮 盛典金红风格（对联宫灯 + 红包 / 钱币 / 人民币飘落） | <img src="docs/preview-festive.png" width="480" alt="盛典金红" /> |
+| ◻️ 极简白昼风格（保持清爽留白，不做多余装饰） | <img src="docs/preview-minimal.png" width="480" alt="极简白昼" /> |
 | ⚙️ 分组极简设置页（统一开关与弹窗） | <img src="docs/preview-settings.png" width="480" alt="设置页" /> |
 | ✨ 外观与配音（主题、Logo、开场秀视频上传） | <img src="docs/preview-settings-appearance.png" width="480" alt="外观与开场视频设置" /> |
 | 📊 「结果与数据」标签（名单与转盘的结果导出、清空分开管理） | <img src="docs/preview-data-settings.png" width="480" alt="结果与数据标签" /> |
@@ -158,9 +158,9 @@
 
 | 风格 | 背景与舞台装饰 | 礼盒、转盘与开场秀 | 字体气质 |
 | --- | --- | --- | --- |
-| 🌌 **星际深空**（默认） | 深空蓝渐变、星轨透视网格、地平线双弧光带、全息光环 | 冰蓝水晶礼盒 + 星环；霓虹发光科技转盘；星空能量环 + 斜体流光标题开场 | 等宽数字 + 科技无衬线 |
-| 🏮 **盛典金红** | 红金天鹅绒光幕、双侧聚光灯束、金箔飘落、雕花金框 | 红金鎏金礼盒 + 金环；金边彩灯庙会展销转盘；红幕拉开 + 双聚光灯开场 | 典雅衬线 |
-| ◻️ **极简白昼** | 明亮留白、柔和渐变光斑、细线同心圆 | 清透水晶礼盒 + 柔蓝光环；奶油色柔光转盘；柔光几何 + 白卡片徽标开场 | 克制无衬线 |
+| 🌌 **星际深空**（默认） | 深空蓝渐变、星轨透视网格、地平线双弧光带、全息光环 | 待机大屏带 HUD 雷达 / 数据矩阵 / 状态读数与持续飘落星芒；冰蓝水晶礼盒 + 星环；霓虹发光科技转盘；星空能量环 + 斜体流光标题开场 | 等宽数字 + 科技无衬线 |
+| 🏮 **盛典金红** | 红金天鹅绒光幕、双侧聚光灯束、雕花金框 | 待机大屏配红底金字对联（上联「欢歌笑语迎新春」/ 下联「同心聚力创佳绩」）、宫灯与持续飘落的红包 / 钱币 / 人民币；红金鎏金礼盒 + 金环；金边彩灯庙会展销转盘；红幕拉开 + 双聚光灯开场 | 典雅衬线 |
+| ◻️ **极简白昼** | 明亮留白、柔和渐变光斑、细线同心圆（保持简洁、不加额外装饰） | 清透水晶礼盒 + 柔蓝光环；奶油色柔光转盘；柔光几何 + 白卡片徽标开场 | 克制无衬线 |
 
 所有动画只使用 `transform / opacity` 或 Canvas 变换，并兼容系统「减少动态效果」（`prefers-reduced-motion`）设置。
 
