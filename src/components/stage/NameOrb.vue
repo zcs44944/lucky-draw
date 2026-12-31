@@ -4,6 +4,7 @@ import type { DrawPhase } from '@/stores/draw'
 import type { Participant } from '@/types'
 import { OrbField } from '@/composables/useOrbPhysics'
 import { useTheme } from '@/composables/useTheme'
+import { CLOCK_HOURS, ZODIAC_ANIMALS, getClockHourIndex, getZodiacForDate } from '@/utils/calendar'
 
 const props = defineProps<{
   participants: Participant[]
@@ -75,6 +76,89 @@ function resize() {
 function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   ctx.beginPath()
   ctx.roundRect(x, y, w, h, r)
+}
+
+/**
+ * 圈外主题刻度环：
+ * - 盛典金红：金色十二生肖，当年生肖（按公历年份判断）更大更亮并带光环；
+ * - 星际深空：12 小时时钟刻度，当前小时更大更亮并带光环；
+ * - 极简白昼不绘制。
+ */
+function drawOuterRing(ctx: CanvasRenderingContext2D, cx: number, cy: number, R: number) {
+  const themeName = theme.current.value
+  if (themeName === 'minimal') return
+  const size = Math.min(field.width, field.height)
+  const base = size * 0.046
+  const labelR = R + size * 0.036
+  const festive = themeName === 'festive'
+  const labels: readonly string[] = festive ? ZODIAC_ANIMALS : CLOCK_HOURS
+  const activeIndex = festive ? getZodiacForDate().index : getClockHourIndex()
+  const colorBase = festive ? 'rgba(253, 230, 138, 0.72)' : 'rgba(125, 211, 252, 0.68)'
+  const colorActive = festive ? '#fff7cc' : '#ffffff'
+  const glowColor = festive ? '#fbbf24' : '#38bdf8'
+  const fontFamily = festive
+    ? "'STKaiti', 'KaiTi', 'Songti SC', 'SimSun', serif"
+    : "'JetBrains Mono', 'Consolas', monospace"
+
+  // 外圈细虚线导轨
+  ctx.save()
+  ctx.strokeStyle = festive ? 'rgba(251, 191, 36, 0.16)' : 'rgba(56, 189, 248, 0.16)'
+  ctx.lineWidth = 1
+  ctx.setLineDash([2, 8])
+  ctx.beginPath()
+  ctx.arc(cx, cy, labelR + base * 0.82, 0, Math.PI * 2)
+  ctx.stroke()
+  ctx.restore()
+
+  for (let i = 0; i < labels.length; i++) {
+    const angle = -Math.PI / 2 + (i * Math.PI) / 6
+    const dx = Math.cos(angle)
+    const dy = Math.sin(angle)
+    const active = i === activeIndex
+    const lx = cx + dx * labelR
+    const ly = cy + dy * labelR
+
+    // 指向主圆环的刻度短线
+    ctx.save()
+    ctx.strokeStyle = active ? colorActive : colorBase
+    ctx.globalAlpha = active ? 0.95 : 0.42
+    ctx.lineWidth = active ? 2.4 : 1.1
+    ctx.beginPath()
+    ctx.moveTo(cx + dx * (R + 3.5), cy + dy * (R + 3.5))
+    ctx.lineTo(cx + dx * (R + (active ? 15 : 8.5)), cy + dy * (R + (active ? 15 : 8.5)))
+    ctx.stroke()
+    ctx.restore()
+
+    if (active) {
+      const haloR = base * 0.94
+      const grad = ctx.createRadialGradient(lx, ly, 0, lx, ly, haloR)
+      grad.addColorStop(0, festive ? 'rgba(253, 224, 71, 0.28)' : 'rgba(125, 211, 252, 0.26)')
+      grad.addColorStop(1, 'rgba(0, 0, 0, 0)')
+      ctx.fillStyle = grad
+      ctx.beginPath()
+      ctx.arc(lx, ly, haloR, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.save()
+      ctx.strokeStyle = colorActive
+      ctx.globalAlpha = 0.55
+      ctx.lineWidth = 1.4
+      ctx.beginPath()
+      ctx.arc(lx, ly, haloR * 0.72, 0, Math.PI * 2)
+      ctx.stroke()
+      ctx.restore()
+    }
+
+    ctx.save()
+    const fontPx = active ? base * 1.42 : base
+    ctx.font = `${active ? 800 : 600} ${fontPx}px ${fontFamily}`
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillStyle = active ? colorActive : colorBase
+    ctx.shadowColor = active ? glowColor : festive ? 'rgba(251, 191, 36, 0.42)' : 'rgba(56, 189, 248, 0.4)'
+    ctx.shadowBlur = active ? 22 : 7
+    ctx.fillText(labels[i] ?? '', lx, ly + (active ? 0.5 : 0))
+    ctx.restore()
+  }
 }
 
 function render(now: number) {
@@ -207,6 +291,8 @@ function render(now: number) {
   ctx.arc(cx, cy, R, 0, Math.PI * 2)
   ctx.stroke()
   ctx.restore()
+
+  drawOuterRing(ctx, cx, cy, R)
 
   const sorted = [...field.bodies].sort((a, b) => (a.id === field.highlightId ? 1 : b.id === field.highlightId ? -1 : 0))
   const fontPx = field.fontPx

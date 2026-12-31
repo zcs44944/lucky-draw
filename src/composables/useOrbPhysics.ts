@@ -45,7 +45,8 @@ export class OrbField {
   }
 
   get radius(): number {
-    return Math.min(this.width, this.height) * 0.455
+    // 略收一点半径，为外圈生肖 / 时钟刻度留出展示空间
+    return Math.min(this.width, this.height) * 0.415
   }
 
   get center(): { x: number; y: number } {
