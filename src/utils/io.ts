@@ -8,7 +8,7 @@ import { usePrizeStore } from '@/stores/prize'
 import { useSettingsStore } from '@/stores/settings'
 import { useDrawHistoryStore } from '@/stores/drawHistory'
 import { useWheelStore } from '@/stores/wheel'
-import type { ExportConfig } from '@/types'
+import type { DrawResult, ExportConfig } from '@/types'
 
 function winnerRows(): Array<Array<string | number>> {
   const history = useDrawHistoryStore().items
@@ -87,6 +87,54 @@ export function exportWheelCsv(): void {
   downloadText(
     toCsv(wheelRows()),
     `${safeFilename(useSettingsStore().settings.activityName)}-转盘领奖记录.csv`,
+    'text/csv;charset=utf-8',
+  )
+}
+
+/** 本轮单个奖项的中奖名单行：用于大屏本轮小名单汇总导出（完整总榜仍由 exportWinnersXlsx 提供） */
+export function roundWinnerRows(result: DrawResult, prizeDescription = ''): Array<Array<string | number>> {
+  return [
+    ['序号', '姓名', '部门', '工号', '奖项', '奖品', '时间', '是否内定'],
+    ...result.winners.map((w, i) => [
+      i + 1,
+      w.name,
+      w.department ?? '',
+      w.employeeId ?? '',
+      result.prizeName,
+      prizeDescription,
+      new Date(result.timestamp).toLocaleString('zh-CN', { hour12: false }),
+      w.isFixed ? '是' : '否',
+    ]),
+  ]
+}
+
+function roundFileStem(result: DrawResult): string {
+  return `${safeFilename(useSettingsStore().settings.activityName)}-${safeFilename(result.prizeName)}-中奖名单`
+}
+
+function sheetName(name: string): string {
+  const cleaned = name.replace(/[\\/?*[\]:]/g, ' ').trim().slice(0, 28)
+  return cleaned || '本轮中奖名单'
+}
+
+/** 导出本轮单个奖项的中奖名单 .xlsx */
+export function exportRoundXlsx(result: DrawResult, prizeDescription = ''): void {
+  const sheet = XLSX.utils.aoa_to_sheet(roundWinnerRows(result, prizeDescription))
+  sheet['!cols'] = [{ wch: 8 }, { wch: 14 }, { wch: 14 }, { wch: 12 }, { wch: 14 }, { wch: 20 }, { wch: 20 }, { wch: 10 }]
+  const book = XLSX.utils.book_new()
+  XLSX.utils.book_append_sheet(book, sheet, sheetName(result.prizeName))
+  const out = XLSX.write(book, { bookType: 'xlsx', type: 'array' }) as ArrayBuffer
+  downloadBlob(
+    new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
+    `${roundFileStem(result)}.xlsx`,
+  )
+}
+
+/** 导出本轮单个奖项的中奖名单 CSV（带 BOM） */
+export function exportRoundCsv(result: DrawResult, prizeDescription = ''): void {
+  downloadText(
+    toCsv(roundWinnerRows(result, prizeDescription)),
+    `${roundFileStem(result)}.csv`,
     'text/csv;charset=utf-8',
   )
 }

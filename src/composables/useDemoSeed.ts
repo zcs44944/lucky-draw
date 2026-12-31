@@ -48,7 +48,12 @@ export function seedDemoIfRequested(): void {
   const firstPrize = prizeStore.sorted[0]
   const multiPrize = prizeStore.sorted.find((p) => p.count >= 3) ?? prizeStore.sorted[1] ?? firstPrize
   const secondPrize = prizeStore.sorted[1] ?? firstPrize
-  const targetPrize = preview === 'pause-winner' || preview === 'spotlight' ? multiPrize : preview === 'reveal' ? secondPrize : firstPrize
+  const targetPrize =
+    preview === 'pause-winner' || preview === 'spotlight' || preview === 'closeup' || preview === 'prize-summary' || preview === 'pause-prize'
+      ? multiPrize
+      : preview === 'reveal'
+        ? secondPrize
+        : firstPrize
   if (!targetPrize) return
   drawStore.currentPrize = targetPrize
   drawStore.rollingPool = participantStore.items.filter(
@@ -78,7 +83,13 @@ export function seedDemoIfRequested(): void {
     drawStore.revealedCount = preview === 'reveal' ? result.winners.length : 1
     drawStore.phase = preview === 'pause-winner' ? 'paused' : 'revealing'
     drawStore.pauseKind = preview === 'pause-winner' ? 'winner' : null
-  } else if (preview === 'pause-prize') {
+  } else if (preview === 'closeup') {
+    const result = makeResult(targetPrize, 0)
+    drawStore.currentResult = result
+    drawStore.revealedCount = 1
+    drawStore.phase = 'paused'
+    drawStore.pauseKind = 'winner'
+  } else if (preview === 'pause-prize' || preview === 'prize-summary') {
     const result = makeResult(targetPrize, 0)
     drawStore.currentResult = result
     drawStore.revealedCount = result.winners.length

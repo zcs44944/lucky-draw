@@ -187,6 +187,7 @@ onBeforeUnmount(() => {
           :result="drawStore.currentResult"
           :revealed="drawStore.revealedCount"
           :phase="drawStore.phase"
+          :pause-kind="drawStore.pauseKind"
           :prize-index="currentIndex"
           :prize-total="prizeStore.sorted.length"
           :spotlight-id="drawStore.spotlightId"
@@ -232,6 +233,8 @@ onBeforeUnmount(() => {
   padding: 20px 34px 26px;
 }
 .stage-top {
+  position: relative;
+  z-index: 260;
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
@@ -313,7 +316,7 @@ onBeforeUnmount(() => {
   padding-top: 12px;
 }
 .wheel-mode { padding-top: 22px; }
-.host-dock { display: flex; justify-content: center; min-height: 76px; align-items: center; }
+.host-dock { position: relative; z-index: 260; display: flex; justify-content: center; min-height: 76px; align-items: center; }
 .continue-pill {
   display: flex;
   flex-direction: column;
