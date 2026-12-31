@@ -160,7 +160,8 @@ function downloadCsv() {
   gap: 9px;
   max-height: min(46vh, 420px);
   overflow-y: auto;
-  padding-right: 2px;
+  padding-right: 8px;
+  scrollbar-gutter: stable;
 }
 .summary-list.dense { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .summary-row {

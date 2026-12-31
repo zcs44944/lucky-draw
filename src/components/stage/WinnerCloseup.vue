@@ -7,6 +7,8 @@ defineProps<{
   prizeName: string
   index: number
   total: number
+  /** 等待主持人按「继续抽奖」时停留在此特写界面 */
+  waiting?: boolean
 }>()
 </script>
 
@@ -52,6 +54,11 @@ defineProps<{
         恭喜中奖 · 有请上台领奖
         <span class="foot-star">✦</span>
       </p>
+
+      <div v-if="waiting" class="closeup-wait">
+        <i></i>
+        特写停留中 · 按「继续抽奖」后入座并抽取下一位
+      </div>
     </div>
   </div>
 </template>
@@ -264,8 +271,9 @@ defineProps<{
 .meta-value.mono { font-family: var(--font-number); letter-spacing: 0.04em; }
 .closeup-foot {
   margin-top: clamp(16px, 2.8vh, 28px);
-  display: inline-flex;
+  display: flex;
   align-items: center;
+  justify-content: center;
   gap: 12px;
   font-size: clamp(0.82rem, 1.4vw, 1rem);
   letter-spacing: 0.26em;
@@ -274,6 +282,33 @@ defineProps<{
   animation: rise-in 640ms 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 .foot-star { color: var(--color-accent); font-size: 0.8em; }
+.closeup-wait {
+  margin: 14px auto 0;
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 18px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in oklch, var(--color-accent), transparent 52%);
+  background: color-mix(in oklch, var(--color-accent), transparent 88%);
+  color: var(--color-accent);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  animation: wait-breathe 1.8s ease-in-out infinite;
+}
+.closeup-wait i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  box-shadow: 0 0 10px var(--color-accent);
+}
+@keyframes wait-breathe {
+  0%, 100% { opacity: 0.72; transform: scale(0.99); }
+  50% { opacity: 1; transform: scale(1.02); }
+}
 
 @keyframes veil-in {
   from { opacity: 0; }

@@ -49,6 +49,33 @@
     transition: background var(--anim-duration-base) ease, color var(--anim-duration-base) ease;
   }
   ::selection { background: var(--color-accent); color: var(--color-bg); }
+  /* 滚动条跟随当前主题配色（大屏深色主题与浅色设置页分别取各自 token） */
+  ::-webkit-scrollbar { width: 9px; height: 9px; }
+  ::-webkit-scrollbar-track {
+    background: color-mix(in oklch, var(--color-surface-2), transparent 45%);
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background:
+      linear-gradient(180deg, color-mix(in oklch, var(--color-accent), transparent 12%), color-mix(in oklch, var(--color-primary), transparent 8%))
+      padding-box;
+    box-shadow: 0 0 10px color-mix(in oklch, var(--color-accent), transparent 60%);
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background:
+      linear-gradient(180deg, var(--color-accent), var(--color-primary))
+      padding-box;
+  }
+  ::-webkit-scrollbar-corner { background: transparent; }
+  /* Firefox 等不支持 ::-webkit-scrollbar 的浏览器用标准属性降级 */
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: color-mix(in oklch, var(--color-accent), transparent 25%) color-mix(in oklch, var(--color-surface-2), transparent 50%);
+    }
+  }
 }
 
 @layer components {

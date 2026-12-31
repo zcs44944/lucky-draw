@@ -6,6 +6,8 @@ const props = defineProps<{
   prize: Prize | null
   result: DrawResult | null
   revealed: number
+  /** 正在全屏特写中的中奖者：暂不在右侧席位显示，特写退场时再弹出进入名单 */
+  hiddenWinnerId?: string | null
   lockingNext?: boolean
   rolling?: boolean
 }>()
@@ -35,7 +37,7 @@ const latestIndex = computed(() => (props.rolling ? -1 : props.revealed - 1))
         }"
         :data-slot-index="i"
       >
-        <div v-if="i < revealed" class="winner-card" :data-winner-id="w.id">
+        <div v-if="i < revealed && w.id !== hiddenWinnerId" class="winner-card" :data-winner-id="w.id">
           <span class="shine"></span>
           <span class="land-ring"></span>
           <span class="winner-no">{{ String(i + 1).padStart(2, '0') }}</span>

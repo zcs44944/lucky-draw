@@ -200,7 +200,8 @@ function exportCsv() {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding-right: 4px;
+  padding-right: 8px;
+  scrollbar-gutter: stable;
 }
 .rank-block {
   display: flex;

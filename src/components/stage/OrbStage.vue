@@ -50,11 +50,12 @@ function showCloseupFor(winner: Winner, index: number) {
   closeupWinner.value = winner
   closeupIndex.value = index
   window.clearTimeout(closeupTimer)
-  if (!stickyCloseup) {
-    closeupTimer = window.setTimeout(() => {
-      closeupWinner.value = null
-    }, CLOSEUP_MS)
-  }
+  if (stickyCloseup) return
+  closeupTimer = window.setTimeout(() => {
+    // 开启「多人中奖时每出一个都等我按继续」：特写原地停留等待主持人继续，不自动收起
+    if (props.phase === 'paused' && props.pauseKind === 'winner') return
+    closeupWinner.value = null
+  }, CLOSEUP_MS)
 }
 
 watch(
@@ -105,6 +106,9 @@ const lockingNext = computed(() => props.phase === 'revealing' && Boolean(props.
 const isPrizePause = computed(() => props.phase === 'paused' && props.pauseKind === 'prize' && Boolean(props.result))
 const showSummary = computed(() => isPrizePause.value && !closeupWinner.value)
 const showReveal = computed(() => Boolean(props.result) && props.revealed > 0 && !showSummary.value)
+/** 正在特写中的中奖者暂不入座，等特写退场（按下继续）时再弹出进入右侧名单 */
+const hiddenWinnerId = computed(() => closeupWinner.value?.id ?? null)
+const closeupWaiting = computed(() => props.phase === 'paused' && props.pauseKind === 'winner' && Boolean(closeupWinner.value))
 
 const caption = computed(() => {
   if (showSummary.value) return '本轮奖项已全部揭晓 · 好运继续'
@@ -232,6 +236,7 @@ onBeforeUnmount(() => {
             :prize="prize"
             :result="result"
             :revealed="revealed"
+            :hidden-winner-id="hiddenWinnerId"
             :locking-next="lockingNext"
             :rolling="phase === 'rolling'"
           />
@@ -261,6 +266,7 @@ onBeforeUnmount(() => {
         :prize-name="prize?.name ?? result?.prizeName ?? ''"
         :index="closeupIndex"
         :total="result?.winners.length ?? 0"
+        :waiting="closeupWaiting"
       />
     </Transition>
 
