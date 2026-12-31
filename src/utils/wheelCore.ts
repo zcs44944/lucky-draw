@@ -5,11 +5,12 @@ export const THANKS_LABEL = '谢谢参与'
 
 /**
  * 根据剩余库存生成转盘扇区：每份礼物占 1 格，库存为 0 不再上盘。
- * 开启「谢谢参与」时额外多 1 格，因此所有扇区概率严格相等，概率天然与份数成正比。
+ * 开启「谢谢参与」时额外占 thanksCount 格（填几就出现几个「谢谢参与」格），
+ * 所有扇区概率严格相等，概率天然与格子数量成正比。
  */
 export function buildWheelSlices(
   gifts: readonly WheelGift[],
-  settings: Pick<WheelSettings, 'showThanks'>,
+  settings: Pick<WheelSettings, 'showThanks'> & { thanksCount?: number },
 ): WheelSlice[] {
   const slices: WheelSlice[] = []
   for (const gift of gifts) {
@@ -23,9 +24,20 @@ export function buildWheelSlices(
       })
     }
   }
-  if (settings.showThanks || slices.length === 0) {
+  const thanksSlices = settings.showThanks
+    ? Math.max(1, Math.min(12, Math.floor(settings.thanksCount ?? 1)))
+    : 0
+  for (let i = 0; i < thanksSlices; i++) {
     slices.push({
-      key: 'thanks',
+      key: `thanks-${i}`,
+      giftId: null,
+      label: THANKS_LABEL,
+      emoji: '🍀',
+    })
+  }
+  if (!settings.showThanks && slices.length === 0) {
+    slices.push({
+      key: 'thanks-0',
       giftId: null,
       label: THANKS_LABEL,
       emoji: '🍀',

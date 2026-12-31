@@ -22,6 +22,12 @@ function addNewGift(emoji = '🎁') {
 function addNewGiftWithEmoji(emoji: string) {
   addNewGift(emoji)
 }
+
+function updateThanksCount(event: Event) {
+  const value = Number((event.target as HTMLInputElement).value)
+  if (!Number.isFinite(value)) return
+  store.updateSettings({ thanksCount: Math.max(1, Math.min(12, Math.floor(value))) })
+}
 </script>
 
 <template>
@@ -74,7 +80,7 @@ function addNewGiftWithEmoji(emoji: string) {
       <div class="switch-row">
         <div>
           <strong>保留「谢谢参与」格</strong>
-          <p class="muted">开启后额外多 1 格谢谢参与（只占 1 格，不稀释太多中奖机会）</p>
+          <p class="muted">开启后转盘上会出现「谢谢参与」格，可设置具体出现几个格子</p>
         </div>
         <div class="switch-side">
           <span class="switch-state">{{ store.settings.showThanks ? '开' : '关' }}</span>
@@ -83,6 +89,24 @@ function addNewGiftWithEmoji(emoji: string) {
             <span class="track"></span>
           </label>
         </div>
+      </div>
+
+      <div v-if="store.settings.showThanks" class="thanks-limit">
+        <label class="field">
+          <span>「谢谢参与」格数（1–12 个）</span>
+          <input
+            class="input"
+            type="number"
+            min="1"
+            max="12"
+            step="1"
+            :value="store.settings.thanksCount"
+            @change="updateThanksCount"
+          />
+        </label>
+        <p class="muted thanks-limit-tip">
+          填写几个，转盘上就会出现几个「谢谢参与」格（例如填 2 就占 2 格、填 3 就占 3 格）。每格概率相等，格子越多，抽中礼物的概率相应变低。
+        </p>
       </div>
 
       <div class="switch-row">
@@ -138,6 +162,17 @@ function addNewGiftWithEmoji(emoji: string) {
 .switch-side { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
 .switch-state { font-size: 0.86rem; font-weight: 700; min-width: 18px; text-align: right; color: var(--color-text-muted); }
 .spin-time { margin: 14px 0; }
+.thanks-limit {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 12px 0 4px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px dashed var(--color-border);
+  background: var(--color-bg);
+}
+.thanks-limit-tip { font-size: 0.76rem; line-height: 1.6; }
 .field { display: flex; flex-direction: column; gap: 6px; max-width: 220px; font-size: 0.8rem; color: var(--color-text-muted); }
 .data-tip { margin-top: 14px; padding: 10px 14px; border-radius: 10px; background: var(--color-surface-2); font-size: 0.8rem; color: var(--color-text-muted); }
 </style>

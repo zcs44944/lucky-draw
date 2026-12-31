@@ -86,8 +86,10 @@ export interface WheelGift {
 export interface WheelSettings {
   /** 转盘旋转时长（毫秒） */
   spinDurationMs: number
-  /** 额外补 1 格「谢谢参与」 */
+  /** 是否保留「谢谢参与」格 */
   showThanks: boolean
+  /** 「谢谢参与」出现几个格子（填几就占几格，每个格子概率相等） */
+  thanksCount: number
   /** 是否记录上台抽奖人姓名 */
   recordPlayer: boolean
 }

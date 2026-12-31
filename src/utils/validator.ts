@@ -72,6 +72,7 @@ export const wheelGiftSchema = z.object({
 export const wheelSettingsSchema = z.object({
   spinDurationMs: z.number().min(1500).max(12000),
   showThanks: z.boolean(),
+  thanksCount: z.number().int().min(1).max(12).default(1),
   recordPlayer: z.boolean(),
 })
 
@@ -87,6 +88,7 @@ export const wheelRecordSchema = z.object({
 export const DEFAULT_WHEEL_SETTINGS = {
   spinDurationMs: 4500,
   showThanks: true,
+  thanksCount: 1,
   recordPlayer: false,
 }
 

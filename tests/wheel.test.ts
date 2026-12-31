@@ -170,3 +170,45 @@ describe('奖池抽空保护', () => {
     expect(store.history).toHaveLength(2)
   })
 })
+
+describe('谢谢参与格数配置', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    setActivePinia(createPinia())
+  })
+
+  it('设置几个就在转盘上出现几个谢谢参与格，关闭后全部移除', () => {
+    const store = useWheelStore()
+    store.load()
+    store.clearAll()
+    store.addGift({ name: '耳机', emoji: '🎧', total: 2 })
+    store.addGift({ name: '杯子', emoji: '☕', total: 1 })
+
+    store.updateSettings({ showThanks: true, thanksCount: 3 })
+    const slices = buildWheelSlices(store.gifts, store.settings)
+    const thanks = slices.filter((s) => s.giftId === null)
+    expect(slices).toHaveLength(6) // 3 格礼物 + 3 格谢谢参与
+    expect(thanks).toHaveLength(3)
+    expect(new Set(thanks.map((s) => s.key)).size).toBe(3)
+    expect(thanks.every((s) => s.label === '谢谢参与')).toBe(true)
+
+    // 每格概率相等：转盘总格数 = 礼物格 + 谢谢参与格
+    store.updateSettings({ thanksCount: 1 })
+    expect(buildWheelSlices(store.gifts, store.settings)).toHaveLength(4)
+
+    store.updateSettings({ showThanks: false })
+    const noThanks = buildWheelSlices(store.gifts, store.settings)
+    expect(noThanks.some((s) => s.giftId === null)).toBe(false)
+    expect(noThanks).toHaveLength(3)
+  })
+
+  it('旧配置缺少 thanksCount 时自动补默认 1 格', () => {
+    localStorage.setItem(
+      'luckydraw:wheel-settings',
+      JSON.stringify({ spinDurationMs: 4500, showThanks: true, recordPlayer: false }),
+    )
+    const store = useWheelStore()
+    store.load()
+    expect(store.settings.thanksCount).toBe(1)
+  })
+})

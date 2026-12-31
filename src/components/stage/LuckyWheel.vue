@@ -404,7 +404,7 @@ defineExpose({ startSpin })
           {{ noGifts ? '请在设置 → 结果与数据 中添加或补满礼物' : '礼物已全部抽完 · 可到设置 → 结果与数据 中补满库存后重新开启' }}
         </template>
         <template v-else>
-          当前画面 {{ displaySlices.length }} 格 · 剩余礼物 {{ wheelStore.totalRemaining }} 份{{ wheelStore.settings.showThanks ? ' · 含谢谢参与' : '' }}
+          当前画面 {{ displaySlices.length }} 格 · 剩余礼物 {{ wheelStore.totalRemaining }} 份{{ wheelStore.settings.showThanks ? ` · 含 ${wheelStore.settings.thanksCount} 格谢谢参与` : '' }}
         </template>
       </p>
     </div>
