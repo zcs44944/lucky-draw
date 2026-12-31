@@ -53,6 +53,33 @@ export const useParticipantStore = defineStore('participant', () => {
     return added
   }
 
+  /** 修改人员信息（姓名 / 部门 / 工号）；姓名不能改重，空字符串表示清空该选填字段 */
+  function update(
+    id: string,
+    patch: Partial<Pick<Participant, 'name' | 'department' | 'employeeId'>>,
+  ): boolean {
+    const target = items.value.find((p) => p.id === id)
+    if (!target) return false
+    if (patch.name !== undefined) {
+      const nextName = patch.name.trim()
+      if (!nextName) throw new Error('姓名不能为空')
+      if (items.value.some((p) => p.id !== id && p.name === nextName)) throw new Error('该姓名已存在')
+      target.name = nextName
+    }
+    if (patch.department !== undefined) {
+      const nextDept = patch.department.trim()
+      if (nextDept) target.department = nextDept
+      else delete target.department
+    }
+    if (patch.employeeId !== undefined) {
+      const nextNo = patch.employeeId.trim()
+      if (nextNo) target.employeeId = nextNo
+      else delete target.employeeId
+    }
+    save()
+    return true
+  }
+
   function remove(id: string): void {
     items.value = items.value.filter((p) => p.id !== id)
     save()
@@ -85,6 +112,7 @@ export const useParticipantStore = defineStore('participant', () => {
     save,
     add,
     addBatch,
+    update,
     remove,
     removeMany,
     clear,
