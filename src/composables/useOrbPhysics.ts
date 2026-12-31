@@ -14,7 +14,15 @@ export interface OrbBody {
 
 export type OrbMode = 'fast' | 'cruise' | 'slow' | 'frozen'
 
+export interface OrbImpact {
+  x: number
+  y: number
+  t: number
+  strength: number
+}
+
 const GOLDEN_ANGLE = 2.399963229728653
+const IMPACT_LIFE_MS = 360
 
 /**
  * 圆形能量场碰撞模拟：所有位置/角度由黄金角与确定性正弦函数初始化与扰动，
@@ -27,6 +35,8 @@ export class OrbField {
   mode: OrbMode = 'fast'
   reducedMotion = false
   highlightId: string | null = null
+  /** 最近发生的碰撞闪光点（确定性记录，用于 Canvas 绘制撞击火花） */
+  impacts: OrbImpact[] = []
   private count = 0
 
   setSize(width: number, height: number): void {
@@ -148,8 +158,11 @@ export class OrbField {
     }
 
     for (let pass = 0; pass < 4; pass++) {
-      this.resolveCollisions(target)
+      this.resolveCollisions(target, now, pass === 0)
       this.constrainToCircle()
+    }
+    if (this.impacts.length > 0) {
+      this.impacts = this.impacts.filter((im) => now - im.t < IMPACT_LIFE_MS)
     }
   }
 
@@ -184,7 +197,7 @@ export class OrbField {
     }
   }
 
-  private resolveCollisions(targetSpeed: number): void {
+  private resolveCollisions(targetSpeed: number, now: number, recordImpacts: boolean): void {
     const cellSize = 180
     const grid = new Map<string, number[]>()
     this.bodies.forEach((b, i) => {
@@ -214,6 +227,14 @@ export class OrbField {
             const overlapY = a.hh + b.hh - Math.abs(dy)
             if (overlapX <= 0 || overlapY <= 0) continue
             const bounceSpeed = targetSpeed > 0.1 ? Math.max(1.4, targetSpeed * 0.65) : 0
+            if (recordImpacts && bounceSpeed > 0.1 && Math.min(overlapX, overlapY) > 1.1 && this.impacts.length < 48) {
+              this.impacts.push({
+                x: (a.x + b.x) / 2,
+                y: (a.y + b.y) / 2,
+                t: now,
+                strength: Math.min(1, 0.45 + bounceSpeed / 12),
+              })
+            }
             if (overlapX < overlapY) {
               const dir = dx >= 0 ? 1 : -1
               const sx = dir * (overlapX / 2 + 0.3)

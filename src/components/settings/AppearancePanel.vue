@@ -157,16 +157,38 @@ async function clearIntroVideo() {
 .logo-placeholder { font-size: 0.72rem; color: var(--color-text-muted); }
 .theme-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-top: 16px; }
 .theme-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 6px;
   text-align: left;
   padding: 10px;
-  border-radius: 12px;
+  border-radius: 14px;
   border: 2px solid var(--color-border);
   background: var(--color-bg);
+  transition: transform 180ms ease, border-color 180ms ease, box-shadow 200ms ease;
 }
-.theme-card.active { border-color: var(--color-accent); }
+.theme-card:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgb(15 23 42 / 9%); }
+.theme-card.active {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px rgb(37 99 235 / 10%), 0 10px 24px rgb(15 23 42 / 8%);
+}
+.theme-card.active::after {
+  content: '✓';
+  position: absolute;
+  right: 14px;
+  top: 14px;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #2563eb;
+  color: #fff;
+  font-size: 0.74rem;
+  font-weight: 900;
+  box-shadow: 0 4px 10px rgb(37 99 235 / 35%);
+}
 .thumb {
   display: flex;
   flex-direction: column;

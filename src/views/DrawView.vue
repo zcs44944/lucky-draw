@@ -318,6 +318,8 @@ onBeforeUnmount(() => {
 .wheel-mode { padding-top: 22px; }
 .host-dock { position: relative; z-index: 260; display: flex; justify-content: center; min-height: 76px; align-items: center; }
 .continue-pill {
+  position: relative;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -333,9 +335,22 @@ onBeforeUnmount(() => {
   animation: dock-breathe 2.2s ease-in-out infinite;
   transition: transform var(--anim-duration-fast);
 }
+.continue-pill::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 22%, rgb(255 255 255 / 30%) 50%, transparent 78%);
+  transform: translateX(-130%);
+  animation: dock-sheen 3.2s ease-in-out infinite;
+  pointer-events: none;
+}
 .continue-pill:hover { transform: scale(1.04); }
-.continue-label { font-size: 1.3rem; font-weight: 900; letter-spacing: 0.2em; text-indent: 0.2em; }
-.continue-sub { font-size: 0.74rem; opacity: 0.92; letter-spacing: 0.04em; font-weight: 500; }
+.continue-label { position: relative; z-index: 1; font-size: 1.3rem; font-weight: 900; letter-spacing: 0.2em; text-indent: 0.2em; }
+.continue-sub { position: relative; z-index: 1; font-size: 0.74rem; opacity: 0.92; letter-spacing: 0.04em; font-weight: 500; }
+@keyframes dock-sheen {
+  0%, 55% { transform: translateX(-130%); }
+  100% { transform: translateX(130%); }
+}
 .rolling-pill {
   display: inline-flex;
   align-items: center;

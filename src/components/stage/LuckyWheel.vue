@@ -18,6 +18,7 @@ import {
   type PointerPhysicsState,
 } from '@/utils/wheelCore'
 import { exportWheelXlsx } from '@/utils/io'
+import ConfettiBurst from '@/components/stage/ConfettiBurst.vue'
 
 const WHEEL_ANGLE_KEY = 'luckydraw:wheel-angle'
 
@@ -412,6 +413,7 @@ defineExpose({ startSpin })
       <Transition name="pop" mode="out-in">
         <div v-if="lastRecord" key="result" class="gift-result">
           <div class="result-glow"></div>
+          <ConfettiBurst v-if="lastRecord.giftId !== null" :key="lastRecord.id" :count="20" />
           <span class="result-tag">{{ lastRecord.giftId === null ? '再接再厉' : '恭喜抽中' }}</span>
           <div class="big-emoji">{{ lastRecord.emoji }}</div>
           <h2 class="gift-name">{{ lastRecord.giftName }}</h2>
@@ -419,10 +421,12 @@ defineExpose({ startSpin })
           <p v-else class="winner-person muted">{{ settingsStore.settings.activityName }}</p>
         </div>
         <div v-else key="empty" class="gift-result empty">
-          <span class="result-tag">幸运大转盘</span>
-          <div class="big-emoji">🎁</div>
-          <h2 class="gift-name">直接抽礼物</h2>
-          <p class="winner-person muted">邀请同事上台，亲手转出好运礼品</p>
+          <span class="result-tag">{{ allSoldOut ? '本轮结束' : '幸运大转盘' }}</span>
+          <div class="big-emoji">{{ allSoldOut ? '🏁' : '🎁' }}</div>
+          <h2 class="gift-name">{{ allSoldOut ? '奖池已抽空' : '直接抽礼物' }}</h2>
+          <p class="winner-person muted">
+            {{ allSoldOut ? '礼物已全部送出，可到设置 → 结果与数据 补满库存' : '邀请同事上台，亲手转出好运礼品' }}
+          </p>
         </div>
       </Transition>
 
@@ -627,17 +631,28 @@ defineExpose({ startSpin })
   background: radial-gradient(circle, color-mix(in oklch, var(--color-accent), transparent 55%), transparent 70%);
   pointer-events: none;
 }
-.result-tag { position: relative; font-size: 0.85rem; letter-spacing: 0.3em; color: var(--color-accent); font-weight: 700; }
-.big-emoji { position: relative; font-family: 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', sans-serif; font-size: 4.6rem; margin: 10px 0 4px; filter: drop-shadow(0 8px 24px color-mix(in oklch, var(--color-accent), transparent 50%)); animation: gift-bounce 2.4s ease-in-out infinite; }
+.result-tag { position: relative; z-index: 2; font-size: 0.85rem; letter-spacing: 0.3em; color: var(--color-accent); font-weight: 700; }
+.big-emoji { position: relative; z-index: 2; font-family: 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', sans-serif; font-size: 4.6rem; margin: 10px 0 4px; filter: drop-shadow(0 8px 24px color-mix(in oklch, var(--color-accent), transparent 50%)); animation: gift-bounce 2.4s ease-in-out infinite; }
 .gift-name {
   position: relative;
+  z-index: 2;
   font-size: clamp(2rem, 3.6vw, 3.2rem);
   font-weight: 900;
   letter-spacing: 0.08em;
   margin: 4px 0 8px;
-  color: var(--color-text);
+  background: linear-gradient(180deg, #ffffff 12%, color-mix(in oklch, var(--color-accent), #ffffff 42%) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 20px color-mix(in oklch, var(--color-accent), transparent 66%));
 }
-.winner-person { position: relative; font-size: 1rem; color: var(--color-accent); font-weight: 700; }
+[data-theme='minimal'] .gift-name {
+  background: linear-gradient(180deg, #0f172a 10%, #1d4ed8 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  filter: none;
+}
+.winner-person { position: relative; z-index: 2; font-size: 1rem; color: var(--color-accent); font-weight: 700; }
 
 .recent-box {
   padding: 16px 18px;
