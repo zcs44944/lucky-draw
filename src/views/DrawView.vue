@@ -7,6 +7,7 @@ import OrbStage from '@/components/stage/OrbStage.vue'
 import FinalBoard from '@/components/stage/FinalBoard.vue'
 import LuckyWheel from '@/components/stage/LuckyWheel.vue'
 import IntroStage from '@/components/stage/IntroStage.vue'
+import CelebrationOverlay from '@/components/stage/CelebrationOverlay.vue'
 import { useDrawStore } from '@/stores/draw'
 import { usePrizeStore } from '@/stores/prize'
 import { useParticipantStore } from '@/stores/participant'
@@ -31,6 +32,8 @@ const forceIntro = urlParams.get('intro') === '1'
 const skipIntroParam =
   urlParams.get('skipintro') === '1' || urlParams.get('mode') === 'wheel' || Boolean(urlParams.get('preview'))
 const demoEntry = urlParams.get('demo') === '1'
+/** 抽奖 / 继续抽奖 / 查看中奖名单 时触发蓝星绽放或红金烟花秀 */
+const celebrationSeq = ref(0)
 const showIntro = ref(
   forceIntro || (settingsStore.settings.introEnabled && !intro.introDismissed.value && !demoEntry && !skipIntroParam),
 )
@@ -60,6 +63,7 @@ const continueHint = computed(() => {
 async function start() {
   if (drawStore.isDrawing) return
   if (precheck.value) return
+  celebrationSeq.value += 1
   void audio.startCustom()
   try {
     await drawStore.runAll({
@@ -75,7 +79,7 @@ function onMainAction() {
   if (mode.value === 'wheel') return
   if (drawStore.phase === 'paused') {
     audio.playTick()
-    drawStore.continueDraw()
+    if (drawStore.continueDraw()) celebrationSeq.value += 1
     return
   }
   if (drawStore.phase === 'idle') void start()
@@ -132,6 +136,13 @@ onBeforeUnmount(() => {
 <template>
   <div class="stage-page">
     <StageBackdrop v-if="!showIntro" :energetic="active || mode === 'wheel'" />
+
+    <CelebrationOverlay
+      v-if="!showIntro && theme.current.value !== 'minimal'"
+      :theme="theme.current.value"
+      :burst-seq="celebrationSeq"
+      :continuous="drawStore.phase === 'finished'"
+    />
 
     <Transition name="intro-out">
       <IntroStage v-if="showIntro" @enter="enterStage" />
