@@ -32,8 +32,10 @@ const forceIntro = urlParams.get('intro') === '1'
 const skipIntroParam =
   urlParams.get('skipintro') === '1' || urlParams.get('mode') === 'wheel' || Boolean(urlParams.get('preview'))
 const demoEntry = urlParams.get('demo') === '1'
-/** 抽奖 / 继续抽奖 / 查看中奖名单 时触发蓝星绽放或红金烟花秀 */
+/** 抽奖页任意点击 / 空格时触发蓝星绽放或红金烟花秀 */
 const celebrationSeq = ref(0)
+/** 中奖者特写停留期间保持常驻庆祝（星星 / 烟花不时被特写遮挡） */
+const closeupActive = ref(false)
 const showIntro = ref(
   forceIntro || (settingsStore.settings.introEnabled && !intro.introDismissed.value && !demoEntry && !skipIntroParam),
 )
@@ -63,7 +65,6 @@ const continueHint = computed(() => {
 async function start() {
   if (drawStore.isDrawing) return
   if (precheck.value) return
-  celebrationSeq.value += 1
   void audio.startCustom()
   try {
     await drawStore.runAll({
@@ -79,10 +80,16 @@ function onMainAction() {
   if (mode.value === 'wheel') return
   if (drawStore.phase === 'paused') {
     audio.playTick()
-    if (drawStore.continueDraw()) celebrationSeq.value += 1
+    drawStore.continueDraw()
     return
   }
   if (drawStore.phase === 'idle') void start()
+}
+
+/** 抽奖页面任意位置点击都触发庆祝特效（包括按钮、空白处、舞台） */
+function onStageClick() {
+  if (showIntro.value) return
+  celebrationSeq.value += 1
 }
 
 function setMode(next: 'roster' | 'wheel') {
@@ -110,6 +117,7 @@ function onKeydown(e: KeyboardEvent) {
   if (target && ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON'].includes(target.tagName)) return
   if (e.code === 'Space' && (drawStore.phase === 'paused' || (drawStore.phase === 'idle' && !drawStore.isDrawing))) {
     e.preventDefault()
+    celebrationSeq.value += 1
     onMainAction()
   }
 }
@@ -117,6 +125,7 @@ function onKeydown(e: KeyboardEvent) {
 watch(
   () => drawStore.phase,
   (phase) => {
+    if (phase === 'finished' || phase === 'idle') closeupActive.value = false
     if (phase === 'finished') audio.stopCustom()
   },
 )
@@ -134,14 +143,14 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="stage-page">
+  <div class="stage-page" @click="onStageClick">
     <StageBackdrop v-if="!showIntro" :energetic="active || mode === 'wheel'" />
 
     <CelebrationOverlay
       v-if="!showIntro && theme.current.value !== 'minimal'"
       :theme="theme.current.value"
       :burst-seq="celebrationSeq"
-      :continuous="drawStore.phase === 'finished'"
+      :continuous="drawStore.phase === 'finished' || closeupActive"
     />
 
     <Transition name="intro-out">
@@ -203,6 +212,7 @@ onBeforeUnmount(() => {
           :prize-total="prizeStore.sorted.length"
           :spotlight-id="drawStore.spotlightId"
           :launch-signal="drawStore.launchSignal"
+          @closeup-change="closeupActive = $event"
         />
 
         <div class="host-dock">

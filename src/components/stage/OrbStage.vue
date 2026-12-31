@@ -7,6 +7,8 @@ import PrizeSummary from '@/components/stage/PrizeSummary.vue'
 import { FLIGHT_MS, type DrawPhase, type PauseKind } from '@/stores/draw'
 import type { DrawResult, Participant, Prize, Winner } from '@/types'
 
+const emit = defineEmits<{ 'closeup-change': [active: boolean] }>()
+
 const CLOSEUP_MS = 2900
 
 const props = defineProps<{
@@ -77,6 +79,11 @@ watch(
 watch(
   () => props.result?.prizeId,
   () => hideCloseup(),
+)
+
+watch(
+  () => Boolean(closeupWinner.value),
+  (visible) => emit('closeup-change', visible),
 )
 
 watch(
@@ -188,6 +195,7 @@ onBeforeUnmount(() => {
   window.clearTimeout(closeupTimer)
   timers.forEach((t) => window.clearTimeout(t))
   timers.clear()
+  emit('closeup-change', false)
 })
 </script>
 
