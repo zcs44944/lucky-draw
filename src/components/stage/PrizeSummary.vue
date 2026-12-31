@@ -53,7 +53,7 @@ function downloadCsv() {
           <span class="summary-meta">
             <span v-if="w.department">{{ w.department }}</span>
             <span v-if="w.department && w.employeeId"> · </span>
-            <span v-if="w.employeeId" class="summary-id">工号 {{ w.employeeId }}</span>
+            <span v-if="w.employeeId" class="summary-id">{{ w.employeeId }}</span>
             <span v-if="!w.department && !w.employeeId">—</span>
           </span>
         </div>

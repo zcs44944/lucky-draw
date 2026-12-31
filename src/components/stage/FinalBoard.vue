@@ -87,7 +87,8 @@ function exportCsv() {
             >
               <strong class="chip-name">{{ w.name }}</strong>
               <small v-if="w.department" class="chip-dept">{{ w.department }}</small>
-              <small v-if="w.employeeId" class="chip-id">工号 {{ w.employeeId }}</small>
+              <small v-if="w.department && w.employeeId" class="chip-sep">·</small>
+              <small v-if="w.employeeId" class="chip-id">{{ w.employeeId }}</small>
               <em v-if="w.isFixed">内定</em>
             </span>
           </div>
@@ -270,6 +271,7 @@ function exportCsv() {
 .rank-chip.fixed { border-color: color-mix(in oklch, var(--color-accent), transparent 46%); }
 .chip-name { font-size: 0.98rem; font-weight: 800; letter-spacing: 0.04em; }
 .chip-dept { font-weight: 400; font-size: 0.74rem; color: var(--color-text-muted); }
+.chip-sep { font-weight: 400; font-size: 0.74rem; color: var(--color-text-muted); margin: 0 -3px; }
 .chip-id {
   font-family: var(--font-code);
   font-variant-numeric: tabular-nums;

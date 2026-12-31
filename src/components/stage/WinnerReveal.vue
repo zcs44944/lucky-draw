@@ -45,7 +45,7 @@ const latestIndex = computed(() => (props.rolling ? -1 : props.revealed - 1))
           <span v-if="w.department || w.employeeId" class="winner-meta">
             <span v-if="w.department" class="winner-dept">{{ w.department }}</span>
             <span v-if="w.department && w.employeeId" class="meta-sep"> · </span>
-            <span v-if="w.employeeId" class="winner-id">工号 {{ w.employeeId }}</span>
+            <span v-if="w.employeeId" class="winner-id">{{ w.employeeId }}</span>
           </span>
         </div>
         <div v-else class="slot-empty">
