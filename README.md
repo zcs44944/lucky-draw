@@ -30,9 +30,9 @@
 ## 🖼️ 界面轮播预览
 
 <div align="center">
-  <img src="docs/carousel.gif" width="100%" alt="LuckyDraw 大屏轮播：主题开场秀 / 水晶礼盒待机 / 全员入圈碰撞 / 圈中锁定 / 中奖特写 / 本轮汇总 / 幸运大转盘 / 中奖总榜" />
+  <img src="docs/carousel.gif" width="100%" alt="LuckyDraw 大屏轮播：主题开场秀 / 星际深空 / 盛典金红 / 极简白昼 / 全员入圈碰撞 / 圈中锁定 / 中奖特写 / 本轮汇总 / 幸运大转盘 / 中奖总榜" />
   <br/><br/>
-  <strong>真实大屏界面截图（名单均为张三、李四等通用假名演示数据）</strong>
+  <strong>真实大屏界面截图（覆盖三套主题与完整抽奖流程，名单均为张三、李四等通用假名演示数据）</strong>
 </div>
 
 <details>
