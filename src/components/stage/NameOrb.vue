@@ -4,8 +4,14 @@ import type { DrawPhase } from '@/stores/draw'
 import type { Participant } from '@/types'
 import { OrbField } from '@/composables/useOrbPhysics'
 import { useTheme } from '@/composables/useTheme'
-import { CLOCK_HOURS, ZODIAC_NAMES, getClockHourIndex, getZodiacForDate } from '@/utils/calendar'
+import {
+  WESTERN_ZODIAC_NAMES,
+  ZODIAC_NAMES,
+  getWesternZodiacForDate,
+  getZodiacForDate,
+} from '@/utils/calendar'
 import zodiacSpriteUrl from '@/assets/zodiac/zodiac-papercut.png'
+import westernZodiacUrl from '@/assets/zodiac/western-zodiac.png'
 
 const props = defineProps<{
   participants: Participant[]
@@ -25,6 +31,13 @@ zodiacSprite.onload = () => {
   zodiacReady = true
 }
 zodiacSprite.src = zodiacSpriteUrl
+/** 西方十二星座白描图标合图（4 列 × 3 行，每格 192px） */
+const westernSprite = new Image()
+let westernReady = false
+westernSprite.onload = () => {
+  westernReady = true
+}
+westernSprite.src = westernZodiacUrl
 let rafId = 0
 let lastTime = 0
 let observer: ResizeObserver | null = null
@@ -87,178 +100,250 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
   ctx.roundRect(x, y, w, h, r)
 }
 
+function drawMiniSparkle(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  r: number,
+  color: string,
+  alpha: number,
+): void {
+  ctx.save()
+  ctx.globalAlpha = alpha
+  ctx.translate(x, y)
+  ctx.fillStyle = color
+  ctx.beginPath()
+  for (let i = 0; i < 8; i++) {
+    const rad = i % 2 === 0 ? r : r * 0.28
+    const ang = (i * Math.PI) / 4
+    const px = Math.cos(ang) * rad
+    const py = Math.sin(ang) * rad
+    if (i === 0) ctx.moveTo(px, py)
+    else ctx.lineTo(px, py)
+  }
+  ctx.closePath()
+  ctx.fill()
+  ctx.restore()
+}
+
 /**
- * 圈外主题刻度环：
- * - 盛典金红：金色十二生肖徽章（红底金边 + 动物图标 + 子鼠/丑牛/…中文名），当年生肖更大更亮；
- * - 星际深空：罗马数字时钟刻度（Ⅻ Ⅰ Ⅱ Ⅲ …），当前小时更大更亮；
+ * 圈外主题守护环：
+ * - 星际深空：蓝色圆章十二星座（白色星图图标 + 白羊座…双鱼座中文名），当前日期所属星座放大提亮，
+ *   外围配星轨项链、星点节点、旋转光弧与环绕光点；
+ * - 盛典金红：米金圆章十二生肖（传统红剪纸动物 + 子鼠…亥猪中文名），当年生肖放大提亮，
+ *   外围配金线项链、金色祥花、旋转虚环与闪烁星芒；
  * - 极简白昼不绘制。
  */
-function drawOuterRing(ctx: CanvasRenderingContext2D, cx: number, cy: number, R: number) {
+function drawOuterRing(ctx: CanvasRenderingContext2D, cx: number, cy: number, R: number, now: number) {
   const themeName = theme.current.value
   if (themeName === 'minimal') return
   const size = Math.min(field.width, field.height)
-  const festive = themeName === 'festive'
-  const activeIndex = festive ? getZodiacForDate().index : getClockHourIndex()
-  const iconCenterR = R + size * (festive ? 0.042 : 0.036)
-  const labelRadius = R + size * (festive ? 0.098 : 0.055)
+  const tech = themeName === 'tech'
+  const names: readonly string[] = tech ? WESTERN_ZODIAC_NAMES : ZODIAC_NAMES
+  const activeIndex = tech ? getWesternZodiacForDate().index : getZodiacForDate().index
+  const iconCenterR = R + size * 0.04
+  const labelRadius = R + size * 0.094
+  const outerRingR = labelRadius + size * 0.011
+  const glowColor = tech ? '#38bdf8' : '#fbbf24'
 
-  if (festive) {
-    const iconBase = size * 0.036
-    const medBase = size * 0.036
-    for (let i = 0; i < ZODIAC_NAMES.length; i++) {
-      const angle = -Math.PI / 2 + (i * Math.PI) / 6
-      const dx = Math.cos(angle)
-      const dy = Math.sin(angle)
-      const active = i === activeIndex
-      const mx = cx + dx * iconCenterR
-      const my = cy + dy * iconCenterR
-      const medR = active ? size * 0.044 : medBase
-      const lx = cx + dx * labelRadius
-      const ly = cy + dy * labelRadius
-
-      if (active) {
-        const halo = ctx.createRadialGradient(mx, my, medR * 0.4, mx, my, medR * 1.95)
-        halo.addColorStop(0, 'rgba(253, 224, 71, 0.38)')
-        halo.addColorStop(1, 'rgba(253, 224, 71, 0)')
-        ctx.fillStyle = halo
-        ctx.beginPath()
-        ctx.arc(mx, my, medR * 1.95, 0, Math.PI * 2)
-        ctx.fill()
-      }
-
-      // 传统剪纸圆章：米金宣纸底 + 金边，红色剪纸生肖 + 中文生肖名
-      const grad = ctx.createRadialGradient(mx - medR * 0.3, my - medR * 0.35, medR * 0.12, mx, my, medR)
-      grad.addColorStop(0, active ? '#fffdf2' : '#fbf1d4')
-      grad.addColorStop(1, active ? '#f2d078' : '#e6c078')
-      ctx.save()
-      ctx.shadowColor = 'rgba(251, 191, 36, 0.85)'
-      ctx.shadowBlur = active ? 24 : 8
-      ctx.fillStyle = grad
-      ctx.beginPath()
-      ctx.arc(mx, my, medR, 0, Math.PI * 2)
-      ctx.fill()
-      ctx.shadowBlur = 0
-      ctx.strokeStyle = active ? '#fff7cc' : 'rgba(251, 191, 36, 0.88)'
-      ctx.lineWidth = active ? 2.6 : 1.6
-      ctx.stroke()
-      if (active) {
-        ctx.strokeStyle = 'rgba(255, 247, 204, 0.65)'
-        ctx.lineWidth = 1.4
-        ctx.setLineDash([4, 4])
-        ctx.beginPath()
-        ctx.arc(mx, my, medR * 1.32, 0, Math.PI * 2)
-        ctx.stroke()
-        ctx.setLineDash([])
-      }
-      ctx.restore()
-
-      if (zodiacReady) {
-        const col = i % 4
-        const row = Math.floor(i / 4)
-        const drawSize = medR * 2.04
-        ctx.save()
-        ctx.beginPath()
-        ctx.arc(mx, my, medR - 2, 0, Math.PI * 2)
-        ctx.clip()
-        ctx.drawImage(
-          zodiacSprite,
-          col * ZODIAC_CELL,
-          row * ZODIAC_CELL,
-          ZODIAC_CELL,
-          ZODIAC_CELL,
-          mx - drawSize / 2,
-          my - drawSize / 2,
-          drawSize,
-          drawSize,
-        )
-        ctx.restore()
-      } else {
-        ctx.save()
-        ctx.font = `${active ? iconBase * 1.35 : iconBase}px 'STKaiti', 'KaiTi', 'Songti SC', serif`
-        ctx.textAlign = 'center'
-        ctx.textBaseline = 'middle'
-        ctx.fillStyle = '#b91c1c'
-        ctx.fillText((ZODIAC_NAMES[i] ?? '').slice(0, 1), mx, my + 1)
-        ctx.restore()
-      }
-
-      // 中文生肖名：子鼠 / 丑牛 / 寅虎 …；当年生肖更大更亮
-      ctx.save()
-      ctx.font = `${active ? 800 : 600} ${active ? size * 0.03 : size * 0.024}px 'STKaiti', 'KaiTi', 'Songti SC', 'SimSun', serif`
-      ctx.textAlign = 'center'
-      ctx.textBaseline = 'middle'
-      ctx.fillStyle = active ? '#fff7cc' : 'rgba(253, 230, 138, 0.84)'
-      ctx.shadowColor = active ? '#fbbf24' : 'rgba(251, 191, 36, 0.45)'
-      ctx.shadowBlur = active ? 16 : 4
-      ctx.fillText(ZODIAC_NAMES[i] ?? '', lx, ly)
-      ctx.restore()
-    }
-    return
-  }
-
-  // 星际深空：罗马数字时钟刻度
-  const baseFont = size * 0.05
-  const colorBase = 'rgba(125, 211, 252, 0.72)'
-  const colorActive = '#ffffff'
-  const glowColor = '#38bdf8'
-  const fontFamily = "'Cambria', 'Times New Roman', 'Segoe UI Symbol', 'JetBrains Mono', serif"
-
-  // 外圈细虚线导轨
+  // 项链轨道
   ctx.save()
-  ctx.strokeStyle = 'rgba(56, 189, 248, 0.16)'
+  ctx.strokeStyle = tech ? 'rgba(56, 189, 248, 0.22)' : 'rgba(251, 191, 36, 0.22)'
   ctx.lineWidth = 1
-  ctx.setLineDash([2, 8])
   ctx.beginPath()
-  ctx.arc(cx, cy, labelRadius + baseFont * 0.82, 0, Math.PI * 2)
+  ctx.arc(cx, cy, iconCenterR, 0, Math.PI * 2)
   ctx.stroke()
   ctx.restore()
 
-  for (let i = 0; i < CLOCK_HOURS.length; i++) {
+  // 外圈旋转虚环
+  ctx.save()
+  ctx.translate(cx, cy)
+  ctx.rotate(now * (tech ? 0.0001 : 0.00007))
+  ctx.strokeStyle = tech ? 'rgba(56, 189, 248, 0.34)' : 'rgba(251, 191, 36, 0.3)'
+  ctx.lineWidth = 1.3
+  ctx.setLineDash(tech ? [4, 12] : [9, 15])
+  ctx.beginPath()
+  ctx.arc(0, 0, outerRingR, 0, Math.PI * 2)
+  ctx.stroke()
+  ctx.restore()
+
+  // 外环游走光点
+  for (let k = 0; k < 3; k++) {
+    const ma = now * (tech ? 0.00032 : 0.00024) + k * 2.094
+    const gx = cx + Math.cos(ma) * outerRingR
+    const gy = cy + Math.sin(ma) * outerRingR
+    ctx.save()
+    ctx.fillStyle = tech ? '#e0f2fe' : '#fff7cc'
+    ctx.shadowColor = glowColor
+    ctx.shadowBlur = 12
+    ctx.beginPath()
+    ctx.arc(gx, gy, size * 0.006, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.restore()
+  }
+
+  // 徽章之间的节点：科技风四角星芒，金红风金色五瓣祥花
+  for (let i = 0; i < 12; i++) {
+    const angle = -Math.PI / 2 + ((i + 0.5) * Math.PI) / 6
+    const bx = cx + Math.cos(angle) * iconCenterR
+    const by = cy + Math.sin(angle) * iconCenterR
+    if (tech) {
+      const tw = 0.55 + 0.45 * Math.sin(now * 0.0028 + i * 1.3)
+      drawMiniSparkle(ctx, bx, by, size * (0.008 + 0.004 * tw), '#bae6fd', 0.55 + 0.4 * tw)
+      ctx.save()
+      ctx.fillStyle = '#ffffff'
+      ctx.shadowColor = glowColor
+      ctx.shadowBlur = 8
+      ctx.beginPath()
+      ctx.arc(bx, by, size * 0.0038, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.restore()
+    } else {
+      ctx.save()
+      ctx.translate(bx, by)
+      ctx.rotate(angle + now * 0.00025)
+      ctx.fillStyle = 'rgba(253, 224, 71, 0.72)'
+      ctx.shadowColor = 'rgba(251, 191, 36, 0.85)'
+      ctx.shadowBlur = 8
+      for (let p = 0; p < 5; p++) {
+        const pa = (p * Math.PI * 2) / 5
+        ctx.beginPath()
+        ctx.arc(Math.cos(pa) * size * 0.0092, Math.sin(pa) * size * 0.0092, size * 0.0058, 0, Math.PI * 2)
+        ctx.fill()
+      }
+      ctx.fillStyle = 'rgba(255, 247, 204, 0.95)'
+      ctx.beginPath()
+      ctx.arc(0, 0, size * 0.0044, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.restore()
+    }
+  }
+
+  const medBase = size * 0.035
+  for (let i = 0; i < names.length; i++) {
     const angle = -Math.PI / 2 + (i * Math.PI) / 6
     const dx = Math.cos(angle)
     const dy = Math.sin(angle)
     const active = i === activeIndex
+    const mx = cx + dx * iconCenterR
+    const my = cy + dy * iconCenterR
+    const medR = active ? size * 0.043 : medBase
     const lx = cx + dx * labelRadius
     const ly = cy + dy * labelRadius
 
-    // 指向主圆环的刻度短线
+    if (active) {
+      const halo = ctx.createRadialGradient(mx, my, medR * 0.4, mx, my, medR * 1.95)
+      halo.addColorStop(0, tech ? 'rgba(125, 211, 252, 0.4)' : 'rgba(253, 224, 71, 0.38)')
+      halo.addColorStop(1, tech ? 'rgba(56, 189, 248, 0)' : 'rgba(253, 224, 71, 0)')
+      ctx.fillStyle = halo
+      ctx.beginPath()
+      ctx.arc(mx, my, medR * 1.95, 0, Math.PI * 2)
+      ctx.fill()
+    }
+
+    // 主题圆章：科技风深蓝全息章，金红风米金宣纸章
+    const grad = ctx.createRadialGradient(mx - medR * 0.3, my - medR * 0.35, medR * 0.12, mx, my, medR)
+    if (tech) {
+      grad.addColorStop(0, active ? '#1d4ed8' : '#0f3a7a')
+      grad.addColorStop(1, active ? '#071a3f' : '#04122c')
+    } else {
+      grad.addColorStop(0, active ? '#fffdf2' : '#fbf1d4')
+      grad.addColorStop(1, active ? '#f2d078' : '#e6c078')
+    }
     ctx.save()
-    ctx.strokeStyle = active ? colorActive : colorBase
-    ctx.globalAlpha = active ? 0.95 : 0.42
-    ctx.lineWidth = active ? 2.4 : 1.1
+    ctx.shadowColor = tech ? 'rgba(56, 189, 248, 0.9)' : 'rgba(251, 191, 36, 0.85)'
+    ctx.shadowBlur = active ? 24 : 8
+    ctx.fillStyle = grad
     ctx.beginPath()
-    ctx.moveTo(cx + dx * (R + 3.5), cy + dy * (R + 3.5))
-    ctx.lineTo(cx + dx * (R + (active ? 14 : 8.5)), cy + dy * (R + (active ? 14 : 8.5)))
+    ctx.arc(mx, my, medR, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.shadowBlur = 0
+    ctx.strokeStyle = tech
+      ? active
+        ? '#e0f2fe'
+        : 'rgba(56, 189, 248, 0.82)'
+      : active
+        ? '#fff7cc'
+        : 'rgba(251, 191, 36, 0.88)'
+    ctx.lineWidth = active ? 2.6 : 1.6
     ctx.stroke()
+    if (active) {
+      ctx.strokeStyle = tech ? 'rgba(125, 211, 252, 0.65)' : 'rgba(255, 247, 204, 0.65)'
+      ctx.lineWidth = 1.4
+      ctx.setLineDash([4, 4])
+      ctx.beginPath()
+      ctx.arc(mx, my, medR * 1.32, 0, Math.PI * 2)
+      ctx.stroke()
+      ctx.setLineDash([])
+    }
     ctx.restore()
 
-    if (active) {
-      const haloR = baseFont * 0.98
-      const grad = ctx.createRadialGradient(lx, ly, 0, lx, ly, haloR)
-      grad.addColorStop(0, 'rgba(125, 211, 252, 0.28)')
-      grad.addColorStop(1, 'rgba(0, 0, 0, 0)')
-      ctx.fillStyle = grad
-      ctx.beginPath()
-      ctx.arc(lx, ly, haloR, 0, Math.PI * 2)
-      ctx.fill()
+    const col = i % 4
+    const row = Math.floor(i / 4)
+    const drawSize = medR * 2.28
+    const sprite = tech ? westernSprite : zodiacSprite
+    const ready = tech ? westernReady : zodiacReady
+
+    if (ready) {
       ctx.save()
-      ctx.strokeStyle = colorActive
-      ctx.globalAlpha = 0.55
-      ctx.lineWidth = 1.4
       ctx.beginPath()
-      ctx.arc(lx, ly, haloR * 0.72, 0, Math.PI * 2)
-      ctx.stroke()
+      ctx.arc(mx, my, medR - 2, 0, Math.PI * 2)
+      ctx.clip()
+      if (tech) {
+        ctx.shadowColor = 'rgba(125, 211, 252, 0.95)'
+        ctx.shadowBlur = active ? 16 : 7
+      }
+      ctx.drawImage(
+        sprite,
+        col * ZODIAC_CELL,
+        row * ZODIAC_CELL,
+        ZODIAC_CELL,
+        ZODIAC_CELL,
+        mx - drawSize / 2,
+        my - drawSize / 2,
+        drawSize,
+        drawSize,
+      )
+      ctx.restore()
+    } else {
+      ctx.save()
+      ctx.font = `${active ? size * 0.05 : size * 0.036}px 'STKaiti', 'KaiTi', 'Songti SC', serif`
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.fillStyle = tech ? '#e0f2fe' : '#b91c1c'
+      ctx.fillText((names[i] ?? '').slice(0, 1), mx, my + 1)
       ctx.restore()
     }
 
+    // 当前高亮徽章四周闪烁星芒
+    if (active) {
+      for (let k = 0; k < 4; k++) {
+        const sa = now * 0.0012 + (k * Math.PI) / 2 + Math.PI / 4
+        const sx = mx + Math.cos(sa) * medR * 1.3
+        const sy = my + Math.sin(sa) * medR * 1.3
+        const tw = 0.5 + 0.5 * Math.sin(now * 0.005 + k * 1.7)
+        drawMiniSparkle(ctx, sx, sy, size * (0.006 + 0.008 * tw), tech ? '#e0f2fe' : '#fff7cc', 0.45 + 0.45 * tw)
+      }
+    }
+
+    // 中文名称：科技风为白羊座/金牛座/…，金红风为子鼠/丑牛/…；当前项更大更亮
     ctx.save()
-    ctx.font = `${active ? 700 : 600} ${active ? baseFont * 1.38 : baseFont}px ${fontFamily}`
+    const labelFont = tech
+      ? `'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', sans-serif`
+      : `'STKaiti', 'KaiTi', 'Songti SC', 'SimSun', serif`
+    ctx.font = `${active ? 800 : 600} ${active ? size * (tech ? 0.026 : 0.028) : size * (tech ? 0.021 : 0.024)}px ${labelFont}`
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
-    ctx.fillStyle = active ? colorActive : colorBase
-    ctx.shadowColor = active ? glowColor : 'rgba(56, 189, 248, 0.4)'
-    ctx.shadowBlur = active ? 22 : 7
-    ctx.fillText(CLOCK_HOURS[i] ?? '', lx, ly + (active ? 0.5 : 0))
+    ctx.fillStyle = tech
+      ? active
+        ? '#ffffff'
+        : 'rgba(186, 230, 253, 0.84)'
+      : active
+        ? '#fff7cc'
+        : 'rgba(253, 230, 138, 0.84)'
+    ctx.shadowColor = tech ? (active ? glowColor : 'rgba(56, 189, 248, 0.45)') : active ? '#fbbf24' : 'rgba(251, 191, 36, 0.45)'
+    ctx.shadowBlur = active ? 16 : 4
+    ctx.fillText(names[i] ?? '', lx, ly)
     ctx.restore()
   }
 }
@@ -394,7 +479,7 @@ function render(now: number) {
   ctx.stroke()
   ctx.restore()
 
-  drawOuterRing(ctx, cx, cy, R)
+  drawOuterRing(ctx, cx, cy, R, now)
 
   const sorted = [...field.bodies].sort((a, b) => (a.id === field.highlightId ? 1 : b.id === field.highlightId ? -1 : 0))
   const fontPx = field.fontPx
