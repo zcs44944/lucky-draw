@@ -131,10 +131,13 @@ watch(
 )
 
 onMounted(() => {
+  // 抽奖大屏锁定页面滚动，全屏投屏时不出现滚动条
+  document.documentElement.classList.add('stage-lock')
   window.addEventListener('keydown', onKeydown)
   document.addEventListener('fullscreenchange', onFullscreenChange)
 })
 onBeforeUnmount(() => {
+  document.documentElement.classList.remove('stage-lock')
   window.removeEventListener('keydown', onKeydown)
   document.removeEventListener('fullscreenchange', onFullscreenChange)
   audio.stopCustom()
@@ -244,14 +247,21 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.stage-page { position: relative; min-height: 100vh; overflow: hidden; }
+.stage-page {
+  position: relative;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
 .stage-content {
   position: relative;
   z-index: 2;
-  min-height: 100vh;
+  height: 100%;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  padding: 20px 34px 26px;
+  padding: 18px 34px 22px;
+  overflow: hidden;
 }
 .stage-top {
   position: relative;
@@ -327,17 +337,19 @@ onBeforeUnmount(() => {
 
 .playing {
   flex: 1;
+  min-height: 0;
   width: 100%;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 12px;
-  padding-top: 12px;
+  gap: 10px;
+  padding-top: 8px;
+  overflow: hidden;
 }
-.wheel-mode { padding-top: 22px; }
-.host-dock { position: relative; z-index: 260; display: flex; justify-content: center; min-height: 76px; align-items: center; }
+.wheel-mode { padding-top: 16px; }
+.host-dock { flex-shrink: 0; position: relative; z-index: 260; display: flex; justify-content: center; min-height: 68px; align-items: center; }
 .continue-pill {
   position: relative;
   overflow: hidden;

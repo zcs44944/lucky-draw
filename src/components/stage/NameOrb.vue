@@ -673,9 +673,12 @@ defineExpose({
   position: relative;
   width: 100%;
   aspect-ratio: 1;
-  max-height: min(64vh, 620px);
-  max-width: min(64vh, 620px);
+  max-height: min(54vh, 600px);
+  max-width: min(54vh, 600px);
   margin: 0 auto;
+}
+@media (max-height: 700px) {
+  .orb-wrap { max-height: min(48vh, 600px); max-width: min(48vh, 600px); }
 }
 .orb-canvas { width: 100%; height: 100%; display: block; }
 </style>

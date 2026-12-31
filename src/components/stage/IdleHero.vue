@@ -419,9 +419,11 @@ const fallingFestive = Array.from({ length: 30 }, (_, i) => ({
   filter: drop-shadow(0 18px 34px color-mix(in oklch, var(--color-accent), transparent 65%));
 }
 .theme-minimal .gift-img { width: 74%; height: 74%; }
+.theme-tech .gift-scene { margin: 2px 0 24px; }
+.theme-festive .gift-scene { margin: 4px 0 12px; }
 .theme-tech .gift-img {
-  width: 94%;
-  height: 94%;
+  width: 86%;
+  height: 86%;
   filter:
     drop-shadow(0 0 30px rgb(56 189 248 / 58%))
     drop-shadow(0 22px 40px rgb(15 45 110 / 72%));
