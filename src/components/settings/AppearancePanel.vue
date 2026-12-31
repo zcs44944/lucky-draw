@@ -3,10 +3,13 @@ import { onMounted } from 'vue'
 import { useSettingsStore } from '@/stores/settings'
 import { useToast } from '@/composables/useToast'
 import { THEMES, useTheme } from '@/composables/useTheme'
+import { useIntro } from '@/composables/useIntro'
 
 const settingsStore = useSettingsStore()
 const theme = useTheme()
+const intro = useIntro()
 const toast = useToast()
+const introPreviewHref = `${import.meta.env.BASE_URL}?intro=1#/`
 
 onMounted(() => {
   theme.applyTheme()
@@ -28,6 +31,24 @@ async function onLogo(e: Event) {
 async function clearLogo() {
   await theme.removeLogo()
   toast.push('已移除活动 Logo')
+}
+
+async function onIntroVideo(e: Event) {
+  const input = e.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) return
+  try {
+    await intro.saveIntroVideo(file)
+    toast.push('开场视频已保存，下次进入主舞台将自动播放并替换内置开场')
+  } catch (error) {
+    toast.error(error instanceof Error ? error.message : '上传失败')
+  }
+}
+
+async function clearIntroVideo() {
+  await intro.removeIntroVideo()
+  toast.push('已移除自定义视频，恢复为当前主题的内置开场')
 }
 </script>
 
@@ -70,7 +91,7 @@ async function clearLogo() {
 
     <div class="logo-row">
       <div class="field">
-        <span>活动 Logo（选填，上传后自动显示在大屏左上角、待机标题区与中奖总榜；超过 2MB 自动压缩）</span>
+        <span>活动 Logo（选填，上传后自动显示在大屏左上角、待机标题区、开场秀与中奖总榜；超过 2MB 自动压缩）</span>
         <div class="row" style="margin-top: 8px">
           <div class="logo-preview">
             <img v-if="theme.logoUrl.value" :src="theme.logoUrl.value" alt="Logo" />
@@ -80,6 +101,41 @@ async function clearLogo() {
           <button v-if="theme.logoUrl.value" type="button" class="btn" @click="clearLogo">移除 Logo</button>
         </div>
       </div>
+    </div>
+
+    <div class="intro-card">
+      <div class="intro-head">
+        <div>
+          <strong>开场秀（启动时先播放）</strong>
+          <p class="muted">三套主题各有专属大 Logo 开场动画；也可上传视频替换。播放结束后点击「开启年度盛典」进入主舞台</p>
+        </div>
+        <label class="pretty-switch" title="启动时播放开场秀">
+          <input
+            type="checkbox"
+            :checked="settingsStore.settings.introEnabled"
+            @change="settingsStore.update({ introEnabled: ($event.target as HTMLInputElement).checked })"
+          />
+          <span class="track"></span>
+        </label>
+      </div>
+
+      <div class="intro-mode">
+        <template v-if="settingsStore.settings.introVideoKey">
+          <span class="intro-tag custom">🎬 自定义视频</span>
+          <span class="intro-file" :title="settingsStore.settings.introVideoName">{{ settingsStore.settings.introVideoName || '已上传的开场视频' }}</span>
+          <button type="button" class="btn" @click="clearIntroVideo">移除视频</button>
+        </template>
+        <template v-else>
+          <span class="intro-tag">✨ 内置主题开场</span>
+          <span class="muted intro-file">当前随主题切换：{{ THEMES.find((t) => t.id === theme.current.value)?.label }}</span>
+        </template>
+        <label class="btn">
+          {{ settingsStore.settings.introVideoKey ? '更换视频' : '上传开场视频' }}
+          <input type="file" accept="video/mp4,video/webm,video/quicktime,video/ogg" hidden @change="onIntroVideo" />
+        </label>
+        <a class="btn" :href="introPreviewHref" target="_blank" rel="noopener">预览开场</a>
+      </div>
+      <p class="intro-tip muted">推荐 MP4(H.264) 或 WebM，单个文件不超过 80MB；视频将随本机数据一起保存，不会上传到任何服务器。</p>
     </div>
   </section>
 </template>
@@ -148,4 +204,29 @@ async function clearLogo() {
 }
 .theme-card strong { font-size: 0.9rem; }
 .theme-card small { font-size: 0.75rem; }
+.intro-card {
+  margin-top: 18px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  border: 1px solid var(--color-border);
+  background: var(--color-bg);
+}
+.intro-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.intro-head strong { font-size: 0.92rem; }
+.intro-head p { font-size: 0.78rem; margin-top: 4px; line-height: 1.55; max-width: 680px; }
+.intro-mode { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+.intro-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--color-accent), transparent 86%);
+  color: var(--color-accent);
+  font-size: 0.76rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.intro-tag.custom { background: color-mix(in oklch, #2563eb, transparent 86%); color: #2563eb; }
+.intro-file { font-size: 0.78rem; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.intro-tip { font-size: 0.74rem; margin-top: 10px; }
 </style>

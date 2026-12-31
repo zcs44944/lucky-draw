@@ -6,6 +6,7 @@ import IdleHero from '@/components/stage/IdleHero.vue'
 import OrbStage from '@/components/stage/OrbStage.vue'
 import FinalBoard from '@/components/stage/FinalBoard.vue'
 import LuckyWheel from '@/components/stage/LuckyWheel.vue'
+import IntroStage from '@/components/stage/IntroStage.vue'
 import { useDrawStore } from '@/stores/draw'
 import { usePrizeStore } from '@/stores/prize'
 import { useParticipantStore } from '@/stores/participant'
@@ -13,6 +14,7 @@ import { useSettingsStore } from '@/stores/settings'
 import { useToast } from '@/composables/useToast'
 import { useAudio } from '@/composables/useAudio'
 import { useTheme } from '@/composables/useTheme'
+import { useIntro } from '@/composables/useIntro'
 
 const router = useRouter()
 const drawStore = useDrawStore()
@@ -22,8 +24,24 @@ const settingsStore = useSettingsStore()
 const toast = useToast()
 const audio = useAudio()
 const theme = useTheme()
+const intro = useIntro()
 
-const mode = ref<'roster' | 'wheel'>(new URLSearchParams(window.location.search).get('mode') === 'wheel' ? 'wheel' : 'roster')
+const urlParams = new URLSearchParams(window.location.search)
+const forceIntro = urlParams.get('intro') === '1'
+const skipIntroParam =
+  urlParams.get('skipintro') === '1' || urlParams.get('mode') === 'wheel' || Boolean(urlParams.get('preview'))
+const demoEntry = urlParams.get('demo') === '1'
+const showIntro = ref(
+  forceIntro || (settingsStore.settings.introEnabled && !intro.introDismissed.value && !demoEntry && !skipIntroParam),
+)
+
+function enterStage() {
+  intro.markIntroSeen()
+  showIntro.value = false
+}
+
+const routeParams = new URLSearchParams(window.location.search)
+const mode = ref<'roster' | 'wheel'>(routeParams.get('mode') === 'wheel' ? 'wheel' : 'roster')
 const isFullscreen = ref(false)
 const active = computed(() => ['rolling', 'revealing', 'paused'].includes(drawStore.phase))
 const currentIndex = computed(() => Math.max(0, prizeStore.sorted.findIndex((p) => p.id === drawStore.currentPrize?.id)))
@@ -82,7 +100,7 @@ function onFullscreenChange() {
 }
 
 function onKeydown(e: KeyboardEvent) {
-  if (mode.value === 'wheel') return
+  if (showIntro.value || mode.value === 'wheel') return
   const target = e.target as HTMLElement | null
   if (e.repeat || drawStore.isDrawing && drawStore.phase !== 'paused') return
   if (target && ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON'].includes(target.tagName)) return
@@ -113,9 +131,13 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="stage-page">
-    <StageBackdrop :energetic="active || mode === 'wheel'" />
+    <StageBackdrop v-if="!showIntro" :energetic="active || mode === 'wheel'" />
 
-    <div class="stage-content">
+    <Transition name="intro-out">
+      <IntroStage v-if="showIntro" @enter="enterStage" />
+    </Transition>
+
+    <div v-if="!showIntro" class="stage-content">
       <header class="stage-top">
         <div class="brand-block">
           <img v-if="theme.logoUrl.value" :src="theme.logoUrl.value" class="brand-logo" alt="活动 Logo" />
@@ -333,6 +355,8 @@ onBeforeUnmount(() => {
 .dock-enter-active, .dock-leave-active { transition: opacity 180ms ease, transform 180ms ease; }
 .dock-enter-from, .dock-leave-to { opacity: 0; transform: translateY(8px); }
 .finished { flex: 1; display: grid; place-items: center; }
+.intro-out-leave-active { transition: opacity 480ms ease, transform 640ms cubic-bezier(0.7, 0, 0.3, 1), filter 480ms ease; }
+.intro-out-leave-to { opacity: 0; transform: scale(1.06); filter: blur(8px); }
 @keyframes dot-pulse { 50% { opacity: 0.35; transform: scale(0.8); } }
 @keyframes dock-breathe {
   0%, 100% { box-shadow: 0 0 0 5px color-mix(in oklch, var(--color-accent), transparent 88%), var(--glow); }

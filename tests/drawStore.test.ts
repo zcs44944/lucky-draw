@@ -161,8 +161,10 @@ describe('旧配置迁移', () => {
     delete old.pauseBetweenWinners
     const migrated = migrateSettings(old)
     expect(migrated.pauseBetweenWinners).toBe(true)
+    expect(migrated.introEnabled).toBe(true)
     expect(migrated.rollingDurationMs).toBe(5200)
     expect(migrated.revealIntervalMs).toBe(1800)
     expect(migrateSettings({ pauseBetweenWinners: false }).pauseBetweenWinners).toBe(false)
+    expect(migrateSettings({ pauseBetweenWinners: false, introEnabled: false }).introEnabled).toBe(false)
   })
 })

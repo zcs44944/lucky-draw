@@ -13,6 +13,7 @@ import { useSettingsStore } from '@/stores/settings'
 import { useDrawStore } from '@/stores/draw'
 import { useWheelStore } from '@/stores/wheel'
 import { useAudio } from '@/composables/useAudio'
+import { useIntro } from '@/composables/useIntro'
 
 export interface ClearResult {
   localStorageKeys: number
@@ -54,6 +55,7 @@ export async function clearAllData(): Promise<ClearResult> {
   useSettingsStore().reset()
   useDrawStore().reset()
   useWheelStore().resetMemory()
+  useIntro().resetIntroState()
   document.documentElement.setAttribute('data-theme', useSettingsStore().settings.theme)
   document.documentElement.style.removeProperty('--color-primary')
 

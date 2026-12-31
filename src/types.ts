@@ -66,6 +66,12 @@ export interface AppSettings {
   prizeGapMs: number
   /** 开：同一奖项内每弹出一位中奖者都暂停等待「继续抽奖」；关：按间隔自动接连弹出 */
   pauseBetweenWinners: boolean
+  /** 启动时先播放开场秀（点击「开启年度盛典」后进入主舞台） */
+  introEnabled: boolean
+  /** 自定义开场视频在 IndexedDB 中的 key，留空则使用当前主题的内置开场动画 */
+  introVideoKey?: string
+  /** 自定义开场视频原始文件名（仅用于设置页展示） */
+  introVideoName?: string
 }
 
 /** 幸运大转盘：礼物库存即份数，每份占转盘一格 */

@@ -56,6 +56,9 @@ export const settingsSchema = z.object({
   revealIntervalMs: z.number().min(100).max(10000),
   prizeGapMs: z.number().min(0).max(10000),
   pauseBetweenWinners: z.boolean().default(true),
+  introEnabled: z.boolean().default(true),
+  introVideoKey: z.string().optional(),
+  introVideoName: z.string().optional(),
 })
 
 export const wheelGiftSchema = z.object({
@@ -112,6 +115,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   revealIntervalMs: 1100,
   prizeGapMs: 900,
   pauseBetweenWinners: true,
+  introEnabled: true,
 }
 
 export function formatZodError(error: z.ZodError): string {
