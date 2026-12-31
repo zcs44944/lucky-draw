@@ -190,19 +190,24 @@ async function onConfigFile(e: Event) {
       <div class="panel-head">
         <div>
           <h2>💾 备份与全部数据</h2>
-          <p class="muted">提前备份名单、奖项与规则到文件，或彻底清理这台电脑上的全部抽奖数据</p>
+          <p class="muted">所有数据只保存在这台电脑的当前浏览器里；可提前备份名单、奖项与规则到 JSON，或彻底清理本机数据</p>
         </div>
       </div>
 
       <div class="row">
-        <button class="btn" @click="exportConfigJson(); toast.push('配置备份已导出')">💾 备份配置 JSON</button>
+        <button class="btn" @click="exportConfigJson(); toast.push('配置备份已导出（不含中奖记录与本机 Logo / MP3 / 开场视频）', 'info', 4200)">💾 备份配置 JSON</button>
         <label class="btn">📥 导入配置 JSON <input type="file" accept=".json" hidden @change="onConfigFile" /></label>
       </div>
+      <p class="backup-note">
+        ✅ JSON 会带走：参与名单、奖项、规则开关、节奏与主题 / 活动名称。换一台年会电脑打开同一网址后导入即可开始。
+        <br />
+        ⚠️ JSON <strong>不包含</strong>：已抽中奖记录、活动 Logo、MP3 配音、自定义开场视频（这些只存在原电脑浏览器里，换电脑请重新上传，或提前一起拷到 U 盘）。
+      </p>
 
       <div class="danger-zone">
         <div>
           <strong>清除全部本地数据</strong>
-          <p class="muted">同时删除名单抽奖、大转盘的所有配置与记录以及上传的图片 / MP3，不可恢复</p>
+          <p class="muted">同时删除名单抽奖、大转盘的所有配置与记录，以及本机上传的 Logo / MP3 / 开场视频，不可恢复</p>
         </div>
         <button class="btn btn-danger" :disabled="drawStore.isDrawing" @click="clearAllOpen = true">清除全部数据</button>
       </div>
@@ -301,4 +306,15 @@ async function onConfigFile(e: Event) {
 .danger-zone p { font-size: 0.8rem; margin-top: 4px; line-height: 1.55; }
 .danger-word { color: #dc2626; }
 .confirm-input { margin-top: 12px; }
+.backup-note {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid #dbeafe;
+  background: #f8fbff;
+  color: #475569;
+  font-size: 0.78rem;
+  line-height: 1.75;
+}
+.backup-note strong { color: #1e293b; }
 </style>

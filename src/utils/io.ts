@@ -8,7 +8,7 @@ import { usePrizeStore } from '@/stores/prize'
 import { useSettingsStore } from '@/stores/settings'
 import { useDrawHistoryStore } from '@/stores/drawHistory'
 import { useWheelStore } from '@/stores/wheel'
-import type { DrawResult, ExportConfig } from '@/types'
+import type { AppSettings, DrawResult, ExportConfig } from '@/types'
 
 function winnerRows(): Array<Array<string | number>> {
   const history = useDrawHistoryStore().items
@@ -139,11 +139,24 @@ export function exportRoundCsv(result: DrawResult, prizeDescription = ''): void 
   )
 }
 
+/**
+ * 配置备份只迁移「可搬运」的设置：名单、奖项、规则、主题与活动名。
+ * Logo / MP3 / 开场视频属于当前浏览器 IndexedDB 中的本机文件，索引不随 JSON 跨电脑迁移。
+ */
+function stripLocalAssetKeys(settings: AppSettings): AppSettings {
+  const copy = { ...settings }
+  delete copy.logoKey
+  delete copy.customAudioKey
+  delete copy.introVideoKey
+  delete copy.introVideoName
+  return copy
+}
+
 export function buildConfigJson(): string {
   const config: ExportConfig = {
     participants: useParticipantStore().items,
     prizes: usePrizeStore().items,
-    settings: useSettingsStore().settings,
+    settings: stripLocalAssetKeys(useSettingsStore().settings),
   }
   return JSON.stringify(config, null, 2)
 }
@@ -166,7 +179,15 @@ export function importConfigJson(text: string): void {
   } catch (error) {
     throw new Error(error instanceof z.ZodError ? formatZodError(error) : String(error))
   }
+  const settingsStore = useSettingsStore()
+  // 旧备份文件可能仍带着原电脑的素材 key：导入时丢弃远端 key，只保留本机已上传的素材
+  const localAssets = {
+    logoKey: settingsStore.settings.logoKey,
+    customAudioKey: settingsStore.settings.customAudioKey,
+    introVideoKey: settingsStore.settings.introVideoKey,
+    introVideoName: settingsStore.settings.introVideoName,
+  }
   useParticipantStore().replaceAll(config.participants)
   usePrizeStore().replaceAll(config.prizes)
-  useSettingsStore().update(config.settings)
+  settingsStore.update({ ...stripLocalAssetKeys(config.settings), ...localAssets })
 }
