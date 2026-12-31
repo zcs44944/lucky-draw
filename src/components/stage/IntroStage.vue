@@ -418,12 +418,13 @@ onBeforeUnmount(() => {
 }
 .intro-title {
   margin: 0;
-  font-size: clamp(2.4rem, 6.6vw, 5.4rem);
+  font-size: clamp(2.2rem, 6.2vw, 5.2rem);
   font-weight: 900;
   letter-spacing: 0.14em;
   text-indent: 0.14em;
   line-height: 1.15;
   max-width: 100%;
+  text-wrap: balance;
   overflow-wrap: anywhere;
   animation: title-in 1.25s 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
@@ -760,8 +761,8 @@ onBeforeUnmount(() => {
   to { opacity: 1; transform: translateY(0); }
 }
 @keyframes title-in {
-  0% { opacity: 0; transform: translateY(26px) scale(0.94); letter-spacing: 0.4em; filter: blur(10px); }
-  100% { opacity: 1; transform: translateY(0) scale(1); letter-spacing: 0.14em; filter: blur(0); }
+  0% { opacity: 0; transform: translateY(26px) scale(0.94); filter: blur(10px); }
+  100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
 }
 @keyframes float-dot {
   0% { opacity: 0; transform: translate3d(0, 18px, 0) rotate(0deg); }
