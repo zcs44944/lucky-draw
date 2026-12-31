@@ -4,7 +4,8 @@ import type { DrawPhase } from '@/stores/draw'
 import type { Participant } from '@/types'
 import { OrbField } from '@/composables/useOrbPhysics'
 import { useTheme } from '@/composables/useTheme'
-import { CLOCK_HOURS, ZODIAC_ANIMALS, getClockHourIndex, getZodiacForDate } from '@/utils/calendar'
+import { CLOCK_HOURS, ZODIAC_NAMES, getClockHourIndex, getZodiacForDate } from '@/utils/calendar'
+import zodiacSpriteUrl from '@/assets/zodiac/zodiac-papercut.png'
 
 const props = defineProps<{
   participants: Participant[]
@@ -16,6 +17,14 @@ const props = defineProps<{
 const canvasRef = ref<HTMLCanvasElement | null>(null)
 const theme = useTheme()
 const field = new OrbField()
+/** 传统红色剪纸十二生肖合图（4 列 × 3 行，每格 192px） */
+const zodiacSprite = new Image()
+const ZODIAC_CELL = 192
+let zodiacReady = false
+zodiacSprite.onload = () => {
+  zodiacReady = true
+}
+zodiacSprite.src = zodiacSpriteUrl
 let rafId = 0
 let lastTime = 0
 let observer: ResizeObserver | null = null
@@ -80,43 +89,137 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
 
 /**
  * 圈外主题刻度环：
- * - 盛典金红：金色十二生肖，当年生肖（按公历年份判断）更大更亮并带光环；
- * - 星际深空：12 小时时钟刻度，当前小时更大更亮并带光环；
+ * - 盛典金红：金色十二生肖徽章（红底金边 + 动物图标 + 子鼠/丑牛/…中文名），当年生肖更大更亮；
+ * - 星际深空：罗马数字时钟刻度（Ⅻ Ⅰ Ⅱ Ⅲ …），当前小时更大更亮；
  * - 极简白昼不绘制。
  */
 function drawOuterRing(ctx: CanvasRenderingContext2D, cx: number, cy: number, R: number) {
   const themeName = theme.current.value
   if (themeName === 'minimal') return
   const size = Math.min(field.width, field.height)
-  const base = size * 0.046
-  const labelR = R + size * 0.036
   const festive = themeName === 'festive'
-  const labels: readonly string[] = festive ? ZODIAC_ANIMALS : CLOCK_HOURS
   const activeIndex = festive ? getZodiacForDate().index : getClockHourIndex()
-  const colorBase = festive ? 'rgba(253, 230, 138, 0.72)' : 'rgba(125, 211, 252, 0.68)'
-  const colorActive = festive ? '#fff7cc' : '#ffffff'
-  const glowColor = festive ? '#fbbf24' : '#38bdf8'
-  const fontFamily = festive
-    ? "'STKaiti', 'KaiTi', 'Songti SC', 'SimSun', serif"
-    : "'JetBrains Mono', 'Consolas', monospace"
+  const iconCenterR = R + size * (festive ? 0.042 : 0.036)
+  const labelRadius = R + size * (festive ? 0.098 : 0.055)
+
+  if (festive) {
+    const iconBase = size * 0.036
+    const medBase = size * 0.036
+    for (let i = 0; i < ZODIAC_NAMES.length; i++) {
+      const angle = -Math.PI / 2 + (i * Math.PI) / 6
+      const dx = Math.cos(angle)
+      const dy = Math.sin(angle)
+      const active = i === activeIndex
+      const mx = cx + dx * iconCenterR
+      const my = cy + dy * iconCenterR
+      const medR = active ? size * 0.044 : medBase
+      const lx = cx + dx * labelRadius
+      const ly = cy + dy * labelRadius
+
+      if (active) {
+        const halo = ctx.createRadialGradient(mx, my, medR * 0.4, mx, my, medR * 1.95)
+        halo.addColorStop(0, 'rgba(253, 224, 71, 0.38)')
+        halo.addColorStop(1, 'rgba(253, 224, 71, 0)')
+        ctx.fillStyle = halo
+        ctx.beginPath()
+        ctx.arc(mx, my, medR * 1.95, 0, Math.PI * 2)
+        ctx.fill()
+      }
+
+      // 传统剪纸圆章：米金宣纸底 + 金边，红色剪纸生肖 + 中文生肖名
+      const grad = ctx.createRadialGradient(mx - medR * 0.3, my - medR * 0.35, medR * 0.12, mx, my, medR)
+      grad.addColorStop(0, active ? '#fffdf2' : '#fbf1d4')
+      grad.addColorStop(1, active ? '#f2d078' : '#e6c078')
+      ctx.save()
+      ctx.shadowColor = 'rgba(251, 191, 36, 0.85)'
+      ctx.shadowBlur = active ? 24 : 8
+      ctx.fillStyle = grad
+      ctx.beginPath()
+      ctx.arc(mx, my, medR, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.shadowBlur = 0
+      ctx.strokeStyle = active ? '#fff7cc' : 'rgba(251, 191, 36, 0.88)'
+      ctx.lineWidth = active ? 2.6 : 1.6
+      ctx.stroke()
+      if (active) {
+        ctx.strokeStyle = 'rgba(255, 247, 204, 0.65)'
+        ctx.lineWidth = 1.4
+        ctx.setLineDash([4, 4])
+        ctx.beginPath()
+        ctx.arc(mx, my, medR * 1.32, 0, Math.PI * 2)
+        ctx.stroke()
+        ctx.setLineDash([])
+      }
+      ctx.restore()
+
+      if (zodiacReady) {
+        const col = i % 4
+        const row = Math.floor(i / 4)
+        const drawSize = medR * 2.04
+        ctx.save()
+        ctx.beginPath()
+        ctx.arc(mx, my, medR - 2, 0, Math.PI * 2)
+        ctx.clip()
+        ctx.drawImage(
+          zodiacSprite,
+          col * ZODIAC_CELL,
+          row * ZODIAC_CELL,
+          ZODIAC_CELL,
+          ZODIAC_CELL,
+          mx - drawSize / 2,
+          my - drawSize / 2,
+          drawSize,
+          drawSize,
+        )
+        ctx.restore()
+      } else {
+        ctx.save()
+        ctx.font = `${active ? iconBase * 1.35 : iconBase}px 'STKaiti', 'KaiTi', 'Songti SC', serif`
+        ctx.textAlign = 'center'
+        ctx.textBaseline = 'middle'
+        ctx.fillStyle = '#b91c1c'
+        ctx.fillText((ZODIAC_NAMES[i] ?? '').slice(0, 1), mx, my + 1)
+        ctx.restore()
+      }
+
+      // 中文生肖名：子鼠 / 丑牛 / 寅虎 …；当年生肖更大更亮
+      ctx.save()
+      ctx.font = `${active ? 800 : 600} ${active ? size * 0.03 : size * 0.024}px 'STKaiti', 'KaiTi', 'Songti SC', 'SimSun', serif`
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.fillStyle = active ? '#fff7cc' : 'rgba(253, 230, 138, 0.84)'
+      ctx.shadowColor = active ? '#fbbf24' : 'rgba(251, 191, 36, 0.45)'
+      ctx.shadowBlur = active ? 16 : 4
+      ctx.fillText(ZODIAC_NAMES[i] ?? '', lx, ly)
+      ctx.restore()
+    }
+    return
+  }
+
+  // 星际深空：罗马数字时钟刻度
+  const baseFont = size * 0.05
+  const colorBase = 'rgba(125, 211, 252, 0.72)'
+  const colorActive = '#ffffff'
+  const glowColor = '#38bdf8'
+  const fontFamily = "'Cambria', 'Times New Roman', 'Segoe UI Symbol', 'JetBrains Mono', serif"
 
   // 外圈细虚线导轨
   ctx.save()
-  ctx.strokeStyle = festive ? 'rgba(251, 191, 36, 0.16)' : 'rgba(56, 189, 248, 0.16)'
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.16)'
   ctx.lineWidth = 1
   ctx.setLineDash([2, 8])
   ctx.beginPath()
-  ctx.arc(cx, cy, labelR + base * 0.82, 0, Math.PI * 2)
+  ctx.arc(cx, cy, labelRadius + baseFont * 0.82, 0, Math.PI * 2)
   ctx.stroke()
   ctx.restore()
 
-  for (let i = 0; i < labels.length; i++) {
+  for (let i = 0; i < CLOCK_HOURS.length; i++) {
     const angle = -Math.PI / 2 + (i * Math.PI) / 6
     const dx = Math.cos(angle)
     const dy = Math.sin(angle)
     const active = i === activeIndex
-    const lx = cx + dx * labelR
-    const ly = cy + dy * labelR
+    const lx = cx + dx * labelRadius
+    const ly = cy + dy * labelRadius
 
     // 指向主圆环的刻度短线
     ctx.save()
@@ -125,14 +228,14 @@ function drawOuterRing(ctx: CanvasRenderingContext2D, cx: number, cy: number, R:
     ctx.lineWidth = active ? 2.4 : 1.1
     ctx.beginPath()
     ctx.moveTo(cx + dx * (R + 3.5), cy + dy * (R + 3.5))
-    ctx.lineTo(cx + dx * (R + (active ? 15 : 8.5)), cy + dy * (R + (active ? 15 : 8.5)))
+    ctx.lineTo(cx + dx * (R + (active ? 14 : 8.5)), cy + dy * (R + (active ? 14 : 8.5)))
     ctx.stroke()
     ctx.restore()
 
     if (active) {
-      const haloR = base * 0.94
+      const haloR = baseFont * 0.98
       const grad = ctx.createRadialGradient(lx, ly, 0, lx, ly, haloR)
-      grad.addColorStop(0, festive ? 'rgba(253, 224, 71, 0.28)' : 'rgba(125, 211, 252, 0.26)')
+      grad.addColorStop(0, 'rgba(125, 211, 252, 0.28)')
       grad.addColorStop(1, 'rgba(0, 0, 0, 0)')
       ctx.fillStyle = grad
       ctx.beginPath()
@@ -149,14 +252,13 @@ function drawOuterRing(ctx: CanvasRenderingContext2D, cx: number, cy: number, R:
     }
 
     ctx.save()
-    const fontPx = active ? base * 1.42 : base
-    ctx.font = `${active ? 800 : 600} ${fontPx}px ${fontFamily}`
+    ctx.font = `${active ? 700 : 600} ${active ? baseFont * 1.38 : baseFont}px ${fontFamily}`
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.fillStyle = active ? colorActive : colorBase
-    ctx.shadowColor = active ? glowColor : festive ? 'rgba(251, 191, 36, 0.42)' : 'rgba(56, 189, 248, 0.4)'
+    ctx.shadowColor = active ? glowColor : 'rgba(56, 189, 248, 0.4)'
     ctx.shadowBlur = active ? 22 : 7
-    ctx.fillText(labels[i] ?? '', lx, ly + (active ? 0.5 : 0))
+    ctx.fillText(CLOCK_HOURS[i] ?? '', lx, ly + (active ? 0.5 : 0))
     ctx.restore()
   }
 }
@@ -481,8 +583,8 @@ defineExpose({
   position: relative;
   width: 100%;
   aspect-ratio: 1;
-  max-height: min(62vh, 620px);
-  max-width: min(62vh, 620px);
+  max-height: min(64vh, 620px);
+  max-width: min(64vh, 620px);
   margin: 0 auto;
 }
 .orb-canvas { width: 100%; height: 100%; display: block; }

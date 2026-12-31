@@ -45,8 +45,8 @@ export class OrbField {
   }
 
   get radius(): number {
-    // 略收一点半径，为外圈生肖 / 时钟刻度留出展示空间
-    return Math.min(this.width, this.height) * 0.415
+    // 略收一点半径，为外圈生肖徽章 / 时钟罗马数字留出展示空间
+    return Math.min(this.width, this.height) * 0.38
   }
 
   get center(): { x: number; y: number } {
@@ -55,7 +55,11 @@ export class OrbField {
 
   get fontPx(): number {
     const n = this.count || this.bodies.length
-    return n > 160 ? 10 : n > 80 ? 11.5 : n > 40 ? 14 : 17
+    if (n > 160) return 8.6
+    if (n > 120) return 9.4
+    if (n > 80) return 10.8
+    if (n > 40) return 13.5
+    return 16.5
   }
 
   label(name: string): string {
@@ -68,8 +72,8 @@ export class OrbField {
     const text = this.label(name)
     let w = 0
     for (const ch of text) w += ch.charCodeAt(0) > 255 ? font : font * 0.62
-    const padX = this.count > 80 ? 8 : this.count > 40 ? 10 : 12
-    const padY = this.count > 80 ? 4 : this.count > 40 ? 6 : 8
+    const padX = this.count > 120 ? 6 : this.count > 80 ? 7 : this.count > 40 ? 10 : 12
+    const padY = this.count > 120 ? 3 : this.count > 80 ? 3.5 : this.count > 40 ? 6 : 8
     return { hw: w / 2 + padX, hh: font / 2 + padY / 2 + 1 }
   }
 
