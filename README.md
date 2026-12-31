@@ -4,7 +4,7 @@
 
 # 🎉 LuckyDraw 幸运抽奖
 
-**为年会 / 晚会大屏而生的双玩法抽奖舞台：主题开场秀 + 全员入圈碰撞抽人 + 幸运大转盘抽礼**
+**为年会 / 晚会大屏而生的双玩法抽奖舞台（Lucky Draw / 年会抽奖 / 幸运抽奖 / 幸运大转盘）：主题开场秀 + 全员入圈碰撞抽人 + 幸运大转盘抽礼**
 
 三主题专属开场秀（支持自定义视频替换）、中奖者放大特写、本轮奖项小名单汇总、主持人控场节奏、3D 水晶礼盒待机；纯前端零后端，所有数据只留在现场电脑的浏览器里。
 
@@ -261,6 +261,10 @@ npx serve dist
 - 无后端，无统计埋点，无第三方上报
 - 所有名单、奖项、转盘配置与记录、MP3、Logo 与自定义开场视频均保存在当前浏览器的 `localStorage` 与 IndexedDB；数据不随浏览器/电脑同步，迁移与备份方式见 [💾 数据存在哪里？（现场前必读）](#storage-guide)
 - 设置页「清除全部数据」严格限定删除 `luckydraw:` 前缀 key 与 `luckydraw-assets` / `luckydraw-snapshots` 两个指定 IndexedDB（带 5 秒超时兜底），绝不调用 `localStorage.clear()`，不碰同域其他应用数据
+
+## 🔎 关键词
+
+年会抽奖 · 晚会抽奖 · 活动抽奖 · 幸运抽奖 · 抽奖大屏 · 幸运大转盘 · 随机抽人 · 名字抽取 · 抽奖名单 · 公平抽奖 · 线下抽奖 · 离线抽奖 · 开源抽奖工具 · 零后端 · 本地优先 · Vue 3 抽奖 · TypeScript 抽奖 · PWA 抽奖 · GitHub Pages 抽奖 · 主持人控场 · Excel 抽奖导入导出 · lucky draw · raffle · lucky wheel · annual party · giveaway · name picker · local-first · no backend · open source
 
 ## 🤝 参与贡献
 

@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Zero-backend, local-first, auditable annual meeting lucky draw tool",
+  "description": "年会抽奖工具 / 幸运抽奖大屏 Lucky Draw：零后端、本地优先、可审计的年会晚会活动抽奖系统，支持名单碰撞抽人、中奖特写、主持人控场、幸运大转盘抽礼物、主题开场秀、Excel/CSV 导入导出、PWA 离线可用（Vue 3 + TypeScript + Vite + Pinia + GitHub Pages）。Annual party raffle, lucky draw & lucky wheel web app.",
   "license": "MIT",
   "author": "LuckyDraw Contributors",
   "scripts": {
@@ -47,5 +47,32 @@
     "vue-eslint-parser": "^10.5.1",
     "vue-tsc": "^2.2.12"
   },
-  "packageManager": "pnpm@10.32.1"
+  "packageManager": "pnpm@10.32.1",
+  "keywords": [
+    "年会抽奖",
+    "晚会抽奖",
+    "活动抽奖",
+    "幸运抽奖",
+    "幸运大转盘",
+    "抽奖工具",
+    "抽奖大屏",
+    "随机抽人",
+    "名字抽取",
+    "公平抽奖",
+    "离线抽奖",
+    "开源抽奖",
+    "lucky-draw",
+    "raffle",
+    "annual-party",
+    "lucky-wheel",
+    "giveaway",
+    "local-first",
+    "no-backend",
+    "pwa",
+    "vue3",
+    "typescript",
+    "vite",
+    "pinia",
+    "github-pages"
+  ]
 }
